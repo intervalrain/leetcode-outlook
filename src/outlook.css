@@ -39,6 +39,9 @@ html.lco-dark #lco-root {
 #lco-root * { scrollbar-width: thin; scrollbar-color: var(--scroll) transparent; }
 #lco-root *:hover { scrollbar-color: var(--scroll-hover) transparent; }
 :where(#lco-root) :where(button, input, select, textarea) { font: inherit; color: inherit; margin: 0; }
+/* LeetCode's own stylesheet colours headings directly (light text in its dark theme), which beats
+   inheritance; take the colour back for every heading in our UI, statements included. */
+#lco-root :is(h1, h2, h3, h4, h5, h6) { color: inherit; }
 :where(#lco-root) button {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 0; border: 0; background: none; cursor: pointer; white-space: nowrap;
@@ -175,7 +178,7 @@ html.lco-dark #lco-root {
 .lco-read { min-height: 0; overflow: auto; }
 .lco-card { margin-bottom: 8px; padding: 16px 20px; background: var(--pane); border-radius: 8px; box-shadow: var(--shadow); }
 .lco-read-head { padding: 14px 20px; }
-.lco-read-subject { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.3; }
+.lco-read-subject { margin: 0; color: var(--text); font-size: 20px; font-weight: 600; line-height: 1.3; }
 .lco-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .lco-tags:empty { display: none; }
 .lco-tag { padding: 1px 8px; border-radius: 4px; background: var(--selected); color: var(--accent); font-size: 12px; }
