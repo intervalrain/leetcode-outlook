@@ -8,9 +8,12 @@
 | 題目列表 | 收件匣（未解 = 未讀、粗體藍字） |
 | 已 AC / 嘗試過 | 寄件備份 / 草稿 |
 | Easy / Medium / Hard | 「分類」資料夾 |
+| Topic tags 分群 | 「標籤」資料夾：依題數排序，預設列前 12 個，「更多」展開全部；列表每封信也會標出前 3 個標籤 |
+| Daily Challenge | 「每日挑戰」資料夾 + 工具列按鈕，該題在列表中以紅旗標幟 |
 | 題目敘述 | 信件內文，Topic tags = 類別標籤 |
 | 寫 code | 內嵌回覆視窗：CodeMirror 6 編輯器，VS Code 配色與快捷鍵，草稿自動存在 localStorage |
-| 篩選 / 排序 | 列表右上「篩選」：狀態、難度（可複選）、隱藏 Premium、依編號或通過率排序，會記住設定 |
+| 篩選 / 排序 | 列表右上「篩選」：狀態、難度（可複選）、標籤（可複選，需全部符合）、隱藏 Premium；排序依編號、難度、通過率（正反向）或標題。會記住設定 |
+| 深色 / 淺色 | 頂列右側的太陽 / 月亮按鈕即時切換，不用重新整理 |
 | Run / Submit | 「測試」/「傳送」，Judge 結果以回信出現在對話串 |
 
 ## 安裝
@@ -49,7 +52,7 @@
 
 ## 設定（點工具列圖示）
 
-啟用/停用、分頁偽裝（標題與圖示）、Esc 老闆鍵、主題（跟隨系統/淺色/深色）。變更後分頁自動重新整理。
+啟用/停用、分頁偽裝（標題與圖示）、Esc 老闆鍵、主題（跟隨系統/淺色/深色）。主題即時套用，其他變更會自動重新整理分頁。
 
 ## 架構
 
@@ -57,7 +60,7 @@
 editor/editor.js CodeMirror 6 設定（VS Code 配色、快捷鍵、語言對照），打包成 src/vendor/editor.bundle.js
 src/settings.js  設定預設值與讀寫（content script 與 popup 共用，唯一一份）
 src/boot.js      document_start 同步執行：讀 localStorage 快取，在 <html> 加 class，避免原頁面閃現
-src/api.js       LeetCode 自家端點：/api/problems/all/、/graphql/、interpret_solution、submit、check 輪詢
+src/api.js       LeetCode 自家端點：/api/problems/all/、/graphql/（題目、標籤、每日挑戰）、interpret_solution、submit、check 輪詢
 src/ui.js        純函式渲染（資料 → HTML 字串），題目內容會先 sanitize
 src/content.js   狀態、事件委派、路由（replaceState）、分頁偽裝
 src/outlook.css  樣式；隱藏原頁面的規則掛在 html.lco-on 底下
@@ -68,7 +71,7 @@ src/outlook.css  樣式；隱藏原頁面的規則掛在 html.lco-on 底下
 ## 已知限制
 
 - 編輯器用 CodeMirror 6 而不是 Monaco：體積約 1 MB（Monaco 4 MB 起跳且需要 Web Worker），快捷鍵與配色對齊 VS Code，但沒有 IntelliSense 型別推論，補全只有關鍵字與文件內出現的字。
-- 篩選沒有 Topic tag：題目列表 API 不含標籤，要做得額外抓資料，先不做。
+- 標籤：題目列表 API 不含標籤，改從 GraphQL 題目清單抓。伺服器每頁上限 100 題，第一次要約 45 個請求（幾秒），之後快取在 localStorage 7 天；抓到前列表照常可用。
 - LeetCode 若更改內部 API，`api.js` 需要跟著調整；UI 不依賴 LeetCode 的 DOM 結構。
 - 只在 `/problemset*` 與 `/problems/*` 生效；比賽、討論區等頁面維持原樣。
 - 按瀏覽器「上一頁」會離開整個介面（刻意用 replaceState，避免喚醒 Next.js 的路由）。

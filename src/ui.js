@@ -22,6 +22,10 @@ globalThis.LCOUi = (() => {
     lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
     new: '<path d="M12 5v14M5 12h14"/>',
     filter: '<path d="M4 5h16l-6 7.5V19l-4 1v-7.5z"/>',
+    flag: '<path d="M5 21V4"/><path d="M5 4h12l-2.5 4.5L17 13H5"/>',
+    tag: '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
   };
 
   const icon = (name) => `<svg class="lco-icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
@@ -53,10 +57,14 @@ globalThis.LCOUi = (() => {
       <button class="lco-top-btn" title="應用程式">${icon('grid')}</button>
       <span class="lco-brand">Outlook</span>
       <label class="lco-search">${icon('search')}<input id="lco-search" type="search" placeholder="搜尋" autocomplete="off"></label>
-      <div class="lco-top-right"><span class="lco-avatar lco-avatar-me">我</span></div>
+      <div class="lco-top-right">
+        <button class="lco-top-btn" id="lco-theme-btn" data-action="toggleTheme"></button>
+        <span class="lco-avatar lco-avatar-me">我</span>
+      </div>
     </header>
     <div class="lco-ribbon">
       <button class="lco-primary" data-action="random" title="隨機開啟一封未讀郵件">${icon('new')}新郵件</button>
+      <button data-action="daily" title="開啟今天的每日挑戰">${icon('flag')}每日挑戰</button>
       <span class="lco-sep"></span>
       <button data-action="reply">${icon('reply')}回覆</button>
       <button data-action="run" title="Ctrl+'">${icon('play')}測試</button>
@@ -97,24 +105,27 @@ globalThis.LCOUi = (() => {
       ${group.items
         .map(
           (f) => `
-        <button class="lco-folder ${f.key === activeKey ? 'is-active' : ''}" data-folder="${f.key}">
+        <button class="lco-folder ${f.key === activeKey ? 'is-active' : ''}" data-folder="${esc(f.key)}" title="${esc(f.name)}">
           ${icon(f.icon)}<span class="lco-folder-name">${esc(f.name)}</span><span class="lco-count">${f.count || ''}</span>
         </button>`,
         )
-        .join('')}`,
+        .join('')}
+      ${group.more ? `<button class="lco-folder lco-folder-more" data-action="${group.more.action}">${esc(group.more.label)}</button>` : ''}`,
       )
       .join('');
 
-  const row = (p, selected) => `
-    <li class="lco-row ${p.status !== 'ac' ? 'is-unread' : ''} ${selected ? 'is-selected' : ''}" data-slug="${esc(p.slug)}">
+  // opts: { selected, daily, tags: [display names] }
+  const row = (p, { selected = false, daily = false, tags = [] } = {}) => `
+    <li class="lco-row ${p.status !== 'ac' ? 'is-unread' : ''} ${selected ? 'is-selected' : ''} ${daily ? 'is-flagged' : ''}" data-slug="${esc(p.slug)}">
       ${avatar(initials(p.title), p.slug)}
       <div class="lco-row-main">
         <div class="lco-row-line">
           <span class="lco-from">LeetCode #${esc(p.id)}</span>
-          <span class="lco-meta">${p.paid ? icon('lock') : ''}${esc(p.difficulty)}</span>
+          <span class="lco-meta">${daily ? `<span class="lco-flag" title="每日挑戰">${icon('flag')}</span>` : ''}${p.paid ? icon('lock') : ''}${esc(p.difficulty)}</span>
         </div>
         <div class="lco-subject">${esc(p.title)}</div>
         <div class="lco-preview">${STATUS_TEXT[p.status] ?? '未讀'} · 通過率 ${(p.acRate * 100).toFixed(1)}%</div>
+        ${tags.length ? `<div class="lco-row-tags">${tags.map((t) => `<span class="lco-tag">${esc(t)}</span>`).join('')}</div>` : ''}
       </div>
     </li>`;
 
@@ -207,7 +218,10 @@ globalThis.LCOUi = (() => {
   const errorState = (message) => state('mail', '無法載入郵件', message);
   const loading = () => '<div class="lco-empty"><span class="lco-spinner"></span></div>';
 
-  function filterMenu(f) {
+  const themeIcon = (dark) => icon(dark ? 'sun' : 'moon');
+
+  // tags: [[slug, name]] most common first; empty while they are still loading.
+  function filterMenu(f, tags = []) {
     const radio = (name, value, label) =>
       `<label class="lco-opt"><input type="radio" name="lco-${name}" data-filter="${name}" value="${value}" ${f[name] === value ? 'checked' : ''}>${label}</label>`;
     const check = (name, value, label, checked) =>
@@ -218,11 +232,26 @@ globalThis.LCOUi = (() => {
       <div class="lco-filter-section">難度</div>
       ${['Easy', 'Medium', 'Hard'].map((d) => check('difficulty', d, d, f.difficulty.includes(d))).join('')}
       <div class="lco-filter-section">其他</div>
+      <div class="lco-filter-section">標籤${f.tags.length > 1 ? '（需全部符合）' : ''}</div>
+      ${
+        tags.length
+          ? `<div class="lco-chips">${tags
+              .map(
+                ([slug, name]) =>
+                  `<label class="lco-chip"><input type="checkbox" data-filter="tags" value="${esc(slug)}" ${f.tags.includes(slug) ? 'checked' : ''}>${esc(name)}</label>`,
+              )
+              .join('')}</div>`
+          : '<div class="lco-opt lco-muted"><span class="lco-spinner lco-spinner-sm"></span>標籤載入中…</div>'
+      }
+      <div class="lco-filter-section">其他</div>
       ${check('hidePaid', '1', '隱藏受保護郵件（Premium）', f.hidePaid)}
       <div class="lco-filter-section">排序</div>
-      ${radio('sort', 'id', '編號')}${radio('sort', 'rate-desc', '通過率：高 → 低')}${radio('sort', 'rate-asc', '通過率：低 → 高')}
+      ${radio('sort', 'id', '編號：小 → 大')}${radio('sort', 'id-desc', '編號：大 → 小')}
+      ${radio('sort', 'difficulty-asc', '難度：Easy → Hard')}${radio('sort', 'difficulty-desc', '難度：Hard → Easy')}
+      ${radio('sort', 'rate-desc', '通過率：高 → 低')}${radio('sort', 'rate-asc', '通過率：低 → 高')}
+      ${radio('sort', 'title', '標題：A → Z')}
       <div class="lco-filter-foot"><button class="lco-secondary" data-action="clearFilters">清除篩選</button></div>`;
   }
 
-  return { shell, folders, filterMenu, row, reading, pendingCard, resultCard, errorCard, empty, emptyList, errorState, loading };
+  return { shell, folders, filterMenu, themeIcon, row, reading, pendingCard, resultCard, errorCard, empty, emptyList, errorState, loading };
 })();

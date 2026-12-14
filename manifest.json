@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "LeetCode Outlook",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "把 LeetCode 題庫偽裝成 Outlook 收件匣：讀題、寫 code、測試、提交，全部在信件介面裡完成。",
   "permissions": ["storage"],
   "action": {

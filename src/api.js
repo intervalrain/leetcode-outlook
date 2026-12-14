@@ -57,6 +57,56 @@ globalThis.LCOApi = (() => {
     return { ...q, title: q.translatedTitle || q.title, content: q.translatedContent || q.content };
   }
 
+  // /api/problems/all/ has no topic tags, so they come from the GraphQL problem list. The server
+  // caps a page at 100 questions, so fetch the pages a few at a time.
+  const TAG_PAGE = 100;
+  const TAG_CONCURRENCY = 6;
+  const TAG_QUERY = `query lcoTags($skip: Int!, $limit: Int!) {
+    ${isCN ? 'list: problemsetQuestionList' : 'list: questionList'}(categorySlug: "", limit: $limit, skip: $skip, filters: {}) {
+      ${isCN ? 'total' : 'total: totalNum'}
+      ${isCN ? 'questions' : 'questions: data'} { titleSlug topicTags { name slug ${isCN ? 'nameTranslated' : ''} } }
+    }
+  }`;
+
+  async function tagPage(skip) {
+    const { data, errors } = await request('/graphql/', { query: TAG_QUERY, variables: { skip, limit: TAG_PAGE } });
+    if (errors?.length) throw new Error(errors[0].message);
+    return data.list;
+  }
+
+  // Returns { bySlug: { problemSlug: [tagSlug] }, names: { tagSlug: displayName } }.
+  async function listTags() {
+    const first = await tagPage(0);
+    const pages = [first];
+    const offsets = [];
+    for (let skip = TAG_PAGE; skip < first.total; skip += TAG_PAGE) offsets.push(skip);
+    for (let i = 0; i < offsets.length; i += TAG_CONCURRENCY) {
+      pages.push(...(await Promise.all(offsets.slice(i, i + TAG_CONCURRENCY).map(tagPage))));
+    }
+    const bySlug = {};
+    const names = {};
+    for (const q of pages.flatMap((p) => p.questions)) {
+      bySlug[q.titleSlug] = q.topicTags.map((t) => {
+        names[t.slug] = t.nameTranslated || t.name;
+        return t.slug;
+      });
+    }
+    return { bySlug, names };
+  }
+
+  const DAILY_QUERY = isCN
+    ? 'query lcoDaily { todayRecord { date question { titleSlug } } }'
+    : 'query lcoDaily { activeDailyCodingChallengeQuestion { date question { titleSlug } } }';
+
+  // Returns { date, slug } of today's daily challenge.
+  async function getDaily() {
+    const { data, errors } = await request('/graphql/', { query: DAILY_QUERY });
+    if (errors?.length) throw new Error(errors[0].message);
+    const record = isCN ? data?.todayRecord?.[0] : data?.activeDailyCodingChallengeQuestion;
+    if (!record?.question) throw new Error('今天沒有每日挑戰');
+    return { date: record.date, slug: record.question.titleSlug };
+  }
+
   // kind: 'run' (example testcases) | 'submit'
   async function judge(kind, question, lang, code) {
     const base = `/problems/${question.titleSlug}/`;
@@ -77,5 +127,5 @@ globalThis.LCOApi = (() => {
     throw new Error('Judge 逾時，請稍後再試');
   }
 
-  return { listProblems, getQuestion, judge };
+  return { listProblems, listTags, getDaily, getQuestion, judge };
 })();

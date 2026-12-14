@@ -7,24 +7,37 @@
 
   const html = document.documentElement;
   const settings = await Settings.load();
-  const dark =
-    settings.theme === 'dark' || (settings.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  const systemDark = matchMedia('(prefers-color-scheme: dark)');
+  const isDark = () => settings.theme === 'dark' || (settings.theme === 'auto' && systemDark.matches);
+  let dark = isDark();
+  // Keep boot.js's synchronous cache in step, so the next load paints in the right theme.
+  const writeBootCache = () => localStorage.setItem('lco:boot', JSON.stringify({ enabled: settings.enabled, dark }));
 
-  // Keep boot.js's synchronous cache in step, and apply any settings change with a reload (KISS).
-  localStorage.setItem('lco:boot', JSON.stringify({ enabled: settings.enabled, dark }));
-  Settings.onChange(() => location.reload());
+  let mounted = false; // applyTheme needs the UI below to exist
+  writeBootCache();
   html.classList.toggle('lco-on', settings.enabled);
   html.classList.toggle('lco-dark', dark);
+  // A theme change applies live; anything else reloads the tab (KISS).
+  Settings.onChange((changes) => {
+    if (Object.keys(changes).some((k) => k !== 'theme')) return location.reload();
+    settings.theme = changes.theme.newValue;
+    if (mounted) applyTheme();
+    else location.reload();
+  });
   if (!settings.enabled) return;
+  systemDark.addEventListener('change', () => mounted && settings.theme === 'auto' && applyTheme());
   if (settings.tabDisguise) disguiseTab();
 
   // ---------- Folders ----------
   const isUnread = (p) => p.status !== 'ac';
+  const isDaily = (p) => p.slug === state.daily?.slug;
+  const TAGS_PREVIEW = 12; // tag folders shown before "更多"
   const FOLDER_GROUPS = [
     {
       title: '資料夾',
       items: [
         { key: 'inbox', name: '收件匣', icon: 'inbox', test: () => true, badge: isUnread },
+        { key: 'daily', name: '每日挑戰', icon: 'flag', test: isDaily, badge: (p) => isDaily(p) && isUnread(p) },
         { key: 'unread', name: '未讀郵件', icon: 'unread', test: isUnread },
         { key: 'drafts', name: '草稿', icon: 'draft', test: (p) => p.status === 'notac' },
         { key: 'sent', name: '寄件備份', icon: 'sent', test: (p) => p.status === 'ac' },
@@ -40,24 +53,39 @@
       })),
     },
   ];
-  const FOLDERS = FOLDER_GROUPS.flatMap((g) => g.items);
+  const tagFolder = (slug) => ({
+    key: `tag:${slug}`,
+    name: state.tags?.names[slug] ?? slug,
+    icon: 'tag',
+    test: (p) => p.tags.includes(slug),
+  });
+  const findFolder = (key) =>
+    key.startsWith('tag:') ? tagFolder(key.slice(4)) : FOLDER_GROUPS.flatMap((g) => g.items).find((f) => f.key === key);
 
   // ---------- Filters (stack on top of the current folder) ----------
-  const DEFAULT_FILTERS = Object.freeze({ status: 'all', difficulty: [], hidePaid: false, sort: 'id' });
+  const DEFAULT_FILTERS = Object.freeze({ status: 'all', difficulty: [], tags: [], hidePaid: false, sort: 'id' });
+  const LEVEL = { Easy: 1, Medium: 2, Hard: 3 };
+  const byId = (a, b) => (parseInt(a.id, 10) || 1e9) - (parseInt(b.id, 10) || 1e9);
   const STATUS_TESTS = {
     all: () => true,
     unread: isUnread,
     notac: (p) => p.status === 'notac',
     ac: (p) => p.status === 'ac',
   };
+  // Ties fall back to id order, so the list never shuffles between renders.
   const SORTS = {
     id: null, // API order is already by id
-    'rate-desc': (a, b) => b.acRate - a.acRate,
-    'rate-asc': (a, b) => a.acRate - b.acRate,
+    'id-desc': (a, b) => byId(b, a),
+    'rate-desc': (a, b) => b.acRate - a.acRate || byId(a, b),
+    'rate-asc': (a, b) => a.acRate - b.acRate || byId(a, b),
+    'difficulty-asc': (a, b) => LEVEL[a.difficulty] - LEVEL[b.difficulty] || byId(a, b),
+    'difficulty-desc': (a, b) => LEVEL[b.difficulty] - LEVEL[a.difficulty] || byId(a, b),
+    title: (a, b) => a.title.localeCompare(b.title) || byId(a, b),
   };
   function loadFilters() {
     try {
-      return { ...DEFAULT_FILTERS, ...JSON.parse(localStorage.getItem('lco:filters')) };
+      const saved = { ...DEFAULT_FILTERS, ...JSON.parse(localStorage.getItem('lco:filters')) };
+      return SORTS[saved.sort] === undefined ? { ...saved, sort: 'id' } : saved;
     } catch {
       return { ...DEFAULT_FILTERS };
     }
@@ -65,9 +93,11 @@
   const matchesFilters = (p, f) =>
     STATUS_TESTS[f.status](p) &&
     (!f.difficulty.length || f.difficulty.includes(p.difficulty)) &&
+    // Like LeetCode, several tags mean "has all of them". Ignored until the tags have loaded.
+    (!f.tags.length || !state.tags || f.tags.every((t) => p.tags.includes(t))) &&
     !(f.hidePaid && p.paid);
   const activeFilterCount = (f) =>
-    (f.status !== 'all') + (f.difficulty.length > 0) + f.hidePaid + (f.sort !== 'id');
+    (f.status !== 'all') + (f.difficulty.length > 0) + (f.tags.length > 0) + f.hidePaid + (f.sort !== 'id');
   const PAGE_SIZE = 100;
 
   // ---------- State ----------
@@ -85,6 +115,10 @@
     editor: null, // LCOEditor instance for the open problem
     busy: false,
     filters: loadFilters(),
+    tags: null, // { bySlug, names } once loaded
+    tagCounts: [], // [[tagSlug, count]], most common first
+    showAllTags: localStorage.getItem('lco:allTags') === '1',
+    daily: null, // { date, slug }
   };
 
   // ---------- Mount ----------
@@ -100,17 +134,33 @@
     filterBtn: $('#lco-filter-btn'),
     filterBadge: $('#lco-filter-badge'),
     filterMenu: $('#lco-filter-menu'),
+    themeBtn: $('#lco-theme-btn'),
   };
+  mounted = true;
 
   // ---------- List ----------
   function renderFolders() {
     const count = (f) => (state.problems.length ? state.problems.filter(f.badge ?? f.test).length : '');
     const groups = FOLDER_GROUPS.map((g) => ({ ...g, items: g.items.map((f) => ({ ...f, count: count(f) })) }));
+    if (state.tagCounts.length) {
+      const shown = state.showAllTags ? state.tagCounts : state.tagCounts.slice(0, TAGS_PREVIEW);
+      // Keep the open tag folder visible even when it is outside the preview.
+      const open = state.folder.startsWith('tag:') && state.folder.slice(4);
+      if (open && !shown.some(([slug]) => slug === open)) shown.push(state.tagCounts.find(([slug]) => slug === open));
+      groups.push({
+        title: '標籤',
+        items: shown.filter(Boolean).map(([slug, n]) => ({ ...tagFolder(slug), count: n })),
+        more: state.tagCounts.length > TAGS_PREVIEW && {
+          action: 'toggleTags',
+          label: state.showAllTags ? '較少' : `更多（${state.tagCounts.length - TAGS_PREVIEW}）`,
+        },
+      });
+    }
     els.folders.innerHTML = ui.folders(groups, state.folder);
   }
 
   function renderList() {
-    const folder = FOLDERS.find((f) => f.key === state.folder);
+    const folder = findFolder(state.folder);
     const query = state.query.trim().toLowerCase();
     const filters = state.filters;
     state.visible = state.problems.filter(
@@ -125,7 +175,9 @@
     const active = activeFilterCount(filters);
     state.shown = 0;
     els.title.textContent = folder.name;
-    els.count.textContent = `${state.visible.length} 封${active ? '（已篩選）' : ''}`;
+    els.count.textContent = `${state.visible.length} 封${active ? '（已篩選）' : ''}${
+      filters.tags.length && !state.tags ? '（標籤載入中）' : ''
+    }`;
     els.filterBadge.textContent = active || '';
     els.filterBtn.classList.toggle('is-active', active > 0);
     els.rows.scrollTop = 0;
@@ -133,9 +185,16 @@
     showMore();
   }
 
+  const rowHtml = (p) =>
+    ui.row(p, {
+      selected: p.slug === state.slug,
+      daily: isDaily(p),
+      tags: p.tags.slice(0, 3).map((t) => state.tags?.names[t] ?? t),
+    });
+
   function showMore() {
     const next = state.visible.slice(state.shown, state.shown + PAGE_SIZE);
-    els.rows.insertAdjacentHTML('beforeend', next.map((p) => ui.row(p, p.slug === state.slug)).join(''));
+    els.rows.insertAdjacentHTML('beforeend', next.map(rowHtml).join(''));
     state.shown += next.length;
   }
 
@@ -154,7 +213,7 @@
     if (!problem || problem.status === 'ac') return; // never downgrade a solved problem
     problem.status = status;
     const row = root.querySelector(`.lco-row[data-slug="${CSS.escape(slug)}"]`);
-    if (row) row.outerHTML = ui.row(problem, slug === state.slug);
+    if (row) row.outerHTML = rowHtml(problem);
     renderFolders();
   }
 
@@ -237,10 +296,30 @@
     if (target) openProblem(target.slug);
   }
 
+  function applyTheme() {
+    dark = isDark();
+    html.classList.toggle('lco-dark', dark);
+    writeBootCache();
+    renderThemeButton();
+    if (state.editor) mountEditor(); // the draft is saved on every keystroke, so nothing is lost
+  }
+
+  function renderThemeButton() {
+    els.themeBtn.innerHTML = ui.themeIcon(dark);
+    els.themeBtn.title = dark ? '切換為淺色模式' : '切換為深色模式';
+  }
+
   function applyFilters() {
     localStorage.setItem('lco:filters', JSON.stringify(state.filters));
     renderList();
     markSelected();
+  }
+
+  function renderFilterMenu() {
+    const scroll = els.filterMenu.querySelector('.lco-chips')?.scrollTop ?? 0;
+    els.filterMenu.innerHTML = ui.filterMenu(state.filters, state.tagCounts.map(([slug]) => [slug, state.tags.names[slug]]));
+    const chips = els.filterMenu.querySelector('.lco-chips');
+    if (chips) chips.scrollTop = scroll;
   }
 
   // Returns true if it actually closed something (lets Esc close the menu before acting as boss key).
@@ -263,13 +342,25 @@
     submit: () => judge('submit'),
     toggleFilter() {
       if (closeFilterMenu()) return;
-      els.filterMenu.innerHTML = ui.filterMenu(state.filters);
+      renderFilterMenu();
       els.filterMenu.classList.add('is-open');
     },
     clearFilters() {
-      state.filters = { ...DEFAULT_FILTERS, difficulty: [] };
-      els.filterMenu.innerHTML = ui.filterMenu(state.filters);
+      state.filters = { ...DEFAULT_FILTERS, difficulty: [], tags: [] };
+      renderFilterMenu();
       applyFilters();
+    },
+    daily() {
+      if (state.daily) openProblem(state.daily.slug);
+    },
+    toggleTags() {
+      state.showAllTags = !state.showAllTags;
+      localStorage.setItem('lco:allTags', state.showAllTags ? '1' : '0');
+      renderFolders();
+    },
+    toggleTheme() {
+      // An explicit choice from here; "跟隨系統" stays available in the toolbar popup.
+      Settings.save({ theme: dark ? 'light' : 'dark' }); // onChange applies it, in every open tab
     },
     prev: () => step(-1),
     next: () => step(1),
@@ -313,6 +404,8 @@
       const f = state.filters;
       if (filterKey === 'difficulty') {
         f.difficulty = [...els.filterMenu.querySelectorAll('[data-filter="difficulty"]:checked')].map((i) => i.value);
+      } else if (filterKey === 'tags') {
+        f.tags = [...els.filterMenu.querySelectorAll('[data-filter="tags"]:checked')].map((i) => i.value);
       } else if (filterKey === 'hidePaid') {
         f.hidePaid = e.target.checked;
       } else {
@@ -357,19 +450,72 @@
   }
 
   // ---------- Boot ----------
+  renderThemeButton();
   renderFolders();
   els.title.textContent = '收件匣';
   els.rows.innerHTML = `<li class="lco-list-state">${ui.loading()}</li>`;
   if (state.slug) openProblem(state.slug);
   else els.read.innerHTML = ui.empty();
 
+  // Tags and the daily challenge are extras: the inbox works without them.
+  const tagsReady = loadTags().catch((err) => console.warn('[LeetCode Outlook] tags:', err));
+  const dailyReady = api.getDaily().then(
+    (daily) => (state.daily = daily),
+    (err) => console.warn('[LeetCode Outlook] daily:', err),
+  );
+
   try {
-    state.problems = await api.listProblems();
+    state.problems = (await api.listProblems()).map((p) => ({ ...p, tags: [] }));
+  } catch (err) {
+    els.rows.innerHTML = `<li class="lco-list-state">${ui.errorState(err.message)}</li>`;
+    return;
+  }
+  await dailyReady; // a single small request; the daily flag should be there on the first paint
+  attachTags();
+  renderFolders();
+  renderList();
+  markSelected();
+
+  tagsReady.then(() => {
+    if (!state.tags) return;
+    attachTags();
     renderFolders();
     renderList();
     markSelected();
-  } catch (err) {
-    els.rows.innerHTML = `<li class="lco-list-state">${ui.errorState(err.message)}</li>`;
+    if (els.filterMenu.classList.contains('is-open')) renderFilterMenu();
+  });
+
+  // ---------- Tags (cached: they change rarely, and a full fetch is ~45 requests) ----------
+  async function loadTags() {
+    const KEY = 'lco:tags';
+    const MAX_AGE_MS = 7 * 24 * 3600 * 1000;
+    let cached = null;
+    try {
+      cached = JSON.parse(localStorage.getItem(KEY));
+    } catch {
+      // Corrupted cache: refetch.
+    }
+    if (cached?.bySlug && Date.now() - cached.at < MAX_AGE_MS) {
+      state.tags = cached;
+      return;
+    }
+    const tags = await api.listTags();
+    state.tags = tags;
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ ...tags, at: Date.now() }));
+    } catch {
+      // Quota exceeded: keep it in memory for this visit.
+    }
+  }
+
+  function attachTags() {
+    if (!state.tags || !state.problems.length) return;
+    const counts = {};
+    for (const p of state.problems) {
+      p.tags = state.tags.bySlug[p.slug] ?? [];
+      for (const t of p.tags) counts[t] = (counts[t] ?? 0) + 1;
+    }
+    state.tagCounts = Object.entries(counts).sort((a, b) => b[1] - a[1]);
   }
 
   // ---------- Tab disguise ----------
