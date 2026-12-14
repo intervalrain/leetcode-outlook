@@ -143,8 +143,10 @@ html.lco-dark #lco-root {
 .lco-chip:has(input:checked) { border-color: var(--accent); background: var(--selected); color: var(--accent); font-weight: 600; }
 .lco-chip:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
 .lco-filter-foot { margin-top: 6px; padding: 8px 14px 4px; border-top: 1px solid var(--line); }
-#lco-folder-title { font-size: 16px; font-weight: 600; }
-#lco-list-count { color: var(--subtle); font-size: 12px; }
+/* One line, always: a long tag name is truncated instead of making the header taller. */
+#lco-folder-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 600; }
+#lco-list-count { flex: none; color: var(--subtle); font-size: 12px; white-space: nowrap; }
+.lco-filter { flex: none; }
 .lco-rows { flex: 1; margin: 0; padding: 0; list-style: none; overflow: auto; }
 .lco-list-state { height: 100%; }
 .lco-row {
@@ -160,8 +162,9 @@ html.lco-dark #lco-root {
 .lco-meta { display: flex; align-items: center; gap: 4px; flex: none; color: var(--subtle); font-size: 12px; }
 .lco-meta .lco-icon { width: 13px; height: 13px; }
 .lco-preview { color: var(--subtle); font-size: 13px; }
-.lco-row-tags { display: flex; gap: 4px; margin-top: 4px; overflow: hidden; }
-.lco-row-tags .lco-tag { flex: none; padding: 0 6px; font-size: 11px; }
+/* Chips that don't fit wrap onto a hidden second line, so none is shown cut in half. */
+.lco-row-tags { display: flex; flex-wrap: wrap; gap: 4px; max-height: 16px; margin-top: 4px; overflow: hidden; }
+.lco-row-tags .lco-tag { flex: none; padding: 0 6px; font-size: 11px; line-height: 16px; }
 .lco-flag { display: inline-flex; color: var(--bad); }
 .lco-row.is-flagged { background: color-mix(in srgb, var(--bad) 7%, var(--pane)); }
 .lco-row.is-flagged.is-selected { background: var(--selected); }

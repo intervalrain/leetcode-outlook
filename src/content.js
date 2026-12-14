@@ -174,7 +174,7 @@
 
     const active = activeFilterCount(filters);
     state.shown = 0;
-    els.title.textContent = folder.name;
+    els.title.textContent = els.title.title = folder.name;
     els.count.textContent = `${state.visible.length} 封${active ? '（已篩選）' : ''}${
       filters.tags.length && !state.tags ? '（標籤載入中）' : ''
     }`;
