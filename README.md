@@ -1,0 +1,74 @@
+# LeetCode Outlook
+
+把 LeetCode 題庫偽裝成 Outlook 收件匣的 Chrome / Edge 擴充功能（Manifest V3）。
+做法參考 [threads-themes](https://github.com/letaidowaht/threads-themes)：開機時先隱藏原頁面，再自己渲染一套信件介面。
+
+| LeetCode | Outlook 介面 |
+| --- | --- |
+| 題目列表 | 收件匣（未解 = 未讀、粗體藍字） |
+| 已 AC / 嘗試過 | 寄件備份 / 草稿 |
+| Easy / Medium / Hard | 「分類」資料夾 |
+| 題目敘述 | 信件內文，Topic tags = 類別標籤 |
+| 寫 code | 內嵌回覆視窗：CodeMirror 6 編輯器，VS Code 配色與快捷鍵，草稿自動存在 localStorage |
+| 篩選 / 排序 | 列表右上「篩選」：狀態、難度（可複選）、隱藏 Premium、依編號或通過率排序，會記住設定 |
+| Run / Submit | 「測試」/「傳送」，Judge 結果以回信出現在對話串 |
+
+## 安裝
+
+1. 打開 `chrome://extensions`（Edge：`edge://extensions`），開啟「開發人員模式」。
+2. 「載入未封裝項目」，選這個資料夾。
+3. 登入 leetcode.com（或 leetcode.cn），打開 `/problemset/` 或任一 `/problems/<slug>/`。
+
+載入不需要 build：編輯器已預先打包成 `src/vendor/editor.bundle.js`。
+只有修改 `editor/editor.js` 時才需要重新打包：`npm install && npm run build`（esbuild，幾十毫秒）。
+
+## 快捷鍵
+
+介面：
+
+- `Ctrl/⌘ + Enter`：傳送（Submit）　`Ctrl/⌘ + '`：測試（用題目範例測資 Run）
+- `Esc`：依序關閉篩選選單／編輯器的搜尋或補全 → 離開編輯器 → 切換「老闆鍵」空白收件匣
+
+編輯器（與 VS Code 相同）：
+
+| 操作 | 快捷鍵 |
+| --- | --- |
+| 多游標：選取下一個相同字 / 全部相同字 | `Ctrl+D` / `Ctrl+Shift+L` |
+| 多游標：加在上一行 / 下一行 | `Ctrl+Alt+↑` / `Ctrl+Alt+↓` |
+| 多游標：滑鼠 / 欄選取 | `Alt+Click` / `Shift+Alt+拖曳` |
+| 移動行 / 複製行 | `Alt+↑↓` / `Shift+Alt+↑↓` |
+| 刪除行 / 選取行 | `Ctrl+Shift+K` / `Ctrl+L` |
+| 切換註解 | `Ctrl+/` |
+| 縮排 / 反縮排 | `Tab`、`Ctrl+]` / `Shift+Tab`、`Ctrl+[` |
+| 摺疊 / 展開 | `Ctrl+Shift+[` / `Ctrl+Shift+]` |
+| 尋找 / 取代 | `Ctrl+F` / `Ctrl+H`（Mac 為 `⌘+Alt+F`） |
+| 觸發補全 | `Ctrl+Space`（打字時也會自動提示文件中出現過的字與語言關鍵字） |
+| 復原 / 重做 | `Ctrl+Z` / `Ctrl+Shift+Z`、`Ctrl+Y` |
+
+另有：語法高亮（LeetCode 全部語言，含 C++、C#、Go、Rust、Kotlin、SQL…）、行號、目前行高亮、括號配對、自動補括號、輸入時自動縮排、相同字高亮。
+
+## 設定（點工具列圖示）
+
+啟用/停用、分頁偽裝（標題與圖示）、Esc 老闆鍵、主題（跟隨系統/淺色/深色）。變更後分頁自動重新整理。
+
+## 架構
+
+```
+editor/editor.js CodeMirror 6 設定（VS Code 配色、快捷鍵、語言對照），打包成 src/vendor/editor.bundle.js
+src/settings.js  設定預設值與讀寫（content script 與 popup 共用，唯一一份）
+src/boot.js      document_start 同步執行：讀 localStorage 快取，在 <html> 加 class，避免原頁面閃現
+src/api.js       LeetCode 自家端點：/api/problems/all/、/graphql/、interpret_solution、submit、check 輪詢
+src/ui.js        純函式渲染（資料 → HTML 字串），題目內容會先 sanitize
+src/content.js   狀態、事件委派、路由（replaceState）、分頁偽裝
+src/outlook.css  樣式；隱藏原頁面的規則掛在 html.lco-on 底下
+```
+
+所有請求都是同源呼叫 LeetCode 本身，使用你已登入的 session，不會送到其他地方。
+
+## 已知限制
+
+- 編輯器用 CodeMirror 6 而不是 Monaco：體積約 1 MB（Monaco 4 MB 起跳且需要 Web Worker），快捷鍵與配色對齊 VS Code，但沒有 IntelliSense 型別推論，補全只有關鍵字與文件內出現的字。
+- 篩選沒有 Topic tag：題目列表 API 不含標籤，要做得額外抓資料，先不做。
+- LeetCode 若更改內部 API，`api.js` 需要跟著調整；UI 不依賴 LeetCode 的 DOM 結構。
+- 只在 `/problemset*` 與 `/problems/*` 生效；比賽、討論區等頁面維持原樣。
+- 按瀏覽器「上一頁」會離開整個介面（刻意用 replaceState，避免喚醒 Next.js 的路由）。

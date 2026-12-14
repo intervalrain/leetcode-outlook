@@ -1,0 +1,228 @@
+'use strict';
+
+// Pure render functions: data in, HTML string out. No state, no events.
+globalThis.LCOUi = (() => {
+  const ICONS = {
+    grid: '<path d="M5 5h2v2H5zM11 5h2v2h-2zM17 5h2v2h-2zM5 11h2v2H5zM11 11h2v2h-2zM17 11h2v2h-2zM5 17h2v2H5zM11 17h2v2h-2zM17 17h2v2h-2z"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.6c2.6.2 4.6 2 5.4 4.9"/>',
+    todo: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/>',
+    inbox: '<path d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 13h5l1 3h6l1-3h5"/>',
+    unread: '<rect x="3" y="6" width="15" height="13" rx="2"/><path d="m3 8 7.5 5L18 8"/><circle cx="19" cy="5" r="2.5"/>',
+    draft: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+    sent: '<path d="M3 11 21 3l-6 18-3-8z"/><path d="m12 13 9-10"/>',
+    folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+    reply: '<path d="M10 7 4 12l6 5"/><path d="M4 12h10a6 6 0 0 1 6 6v1"/>',
+    play: '<path d="M7 5v14l12-7z"/>',
+    trash: '<path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13"/>',
+    up: '<path d="m6 15 6-6 6 6"/>',
+    down: '<path d="m6 9 6 6 6-6"/>',
+    lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    new: '<path d="M12 5v14M5 12h14"/>',
+    filter: '<path d="M4 5h16l-6 7.5V19l-4 1v-7.5z"/>',
+  };
+
+  const icon = (name) => `<svg class="lco-icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+  const esc = (value) =>
+    String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  // FNV-1a, so similar slugs still get visibly different avatar colours.
+  const hue = (text) =>
+    [...text].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261) % 360;
+  const initials = (title) =>
+    title.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+  const avatar = (text, seed = text) => `<span class="lco-avatar" style="--hue:${hue(seed)}">${esc(text)}</span>`;
+  const now = () => new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+  const STATUS_TEXT = { ac: '已回覆', notac: '草稿' };
+
+  // Problem statements come from LeetCode itself, but strip anything executable anyway.
+  function sanitize(html) {
+    const doc = new DOMParser().parseFromString(html ?? '', 'text/html');
+    doc.querySelectorAll('script, style, iframe, object, embed, link, meta').forEach((n) => n.remove());
+    doc.querySelectorAll('*').forEach((el) => {
+      for (const { name, value } of [...el.attributes]) {
+        if (/^on/i.test(name) || /^\s*javascript:/i.test(value)) el.removeAttribute(name);
+      }
+    });
+    return doc.body.innerHTML;
+  }
+
+  const shell = () => `
+    <header class="lco-top">
+      <button class="lco-top-btn" title="應用程式">${icon('grid')}</button>
+      <span class="lco-brand">Outlook</span>
+      <label class="lco-search">${icon('search')}<input id="lco-search" type="search" placeholder="搜尋" autocomplete="off"></label>
+      <div class="lco-top-right"><span class="lco-avatar lco-avatar-me">我</span></div>
+    </header>
+    <div class="lco-ribbon">
+      <button class="lco-primary" data-action="random" title="隨機開啟一封未讀郵件">${icon('new')}新郵件</button>
+      <span class="lco-sep"></span>
+      <button data-action="reply">${icon('reply')}回覆</button>
+      <button data-action="run" title="Ctrl+'">${icon('play')}測試</button>
+      <button data-action="submit" title="Ctrl+Enter">${icon('sent')}傳送</button>
+      <span class="lco-sep"></span>
+      <button data-action="prev">${icon('up')}上一封</button>
+      <button data-action="next">${icon('down')}下一封</button>
+    </div>
+    <div class="lco-main">
+      <nav class="lco-rail">
+        <button class="is-active" title="郵件">${icon('mail')}</button>
+        <button title="行事曆">${icon('calendar')}</button>
+        <button title="人員">${icon('people')}</button>
+        <button title="待辦事項">${icon('todo')}</button>
+      </nav>
+      <nav class="lco-folders" id="lco-folders"></nav>
+      <section class="lco-list">
+        <div class="lco-list-head">
+          <span id="lco-folder-title"></span><span id="lco-list-count"></span>
+          <div class="lco-filter">
+            <button class="lco-filter-btn" id="lco-filter-btn" data-action="toggleFilter">
+              ${icon('filter')}<span>篩選</span><span class="lco-filter-badge" id="lco-filter-badge"></span>
+            </button>
+            <div class="lco-filter-menu" id="lco-filter-menu"></div>
+          </div>
+        </div>
+        <ul class="lco-rows" id="lco-rows"></ul>
+      </section>
+      <article class="lco-read" id="lco-read"></article>
+    </div>
+    <div class="lco-boss">${icon('inbox')}<p>這裡空空如也</p><small>沒有可顯示的項目</small></div>`;
+
+  const folders = (groups, activeKey) =>
+    groups
+      .map(
+        (group) => `
+      <div class="lco-folder-group">${esc(group.title)}</div>
+      ${group.items
+        .map(
+          (f) => `
+        <button class="lco-folder ${f.key === activeKey ? 'is-active' : ''}" data-folder="${f.key}">
+          ${icon(f.icon)}<span class="lco-folder-name">${esc(f.name)}</span><span class="lco-count">${f.count || ''}</span>
+        </button>`,
+        )
+        .join('')}`,
+      )
+      .join('');
+
+  const row = (p, selected) => `
+    <li class="lco-row ${p.status !== 'ac' ? 'is-unread' : ''} ${selected ? 'is-selected' : ''}" data-slug="${esc(p.slug)}">
+      ${avatar(initials(p.title), p.slug)}
+      <div class="lco-row-main">
+        <div class="lco-row-line">
+          <span class="lco-from">LeetCode #${esc(p.id)}</span>
+          <span class="lco-meta">${p.paid ? icon('lock') : ''}${esc(p.difficulty)}</span>
+        </div>
+        <div class="lco-subject">${esc(p.title)}</div>
+        <div class="lco-preview">${STATUS_TEXT[p.status] ?? '未讀'} · 通過率 ${(p.acRate * 100).toFixed(1)}%</div>
+      </div>
+    </li>`;
+
+  const compose = (q, snippets, lang) => `
+    <div class="lco-card lco-compose">
+      <div class="lco-compose-head">
+        <span>收件者：<b>LeetCode Judge</b></span>
+        <span>主旨：RE: ${esc(q.title)}</span>
+        <select id="lco-lang" title="語言">
+          ${snippets.map((s) => `<option value="${esc(s.langSlug)}" ${s.langSlug === lang ? 'selected' : ''}>${esc(s.lang)}</option>`).join('')}
+        </select>
+      </div>
+      <div id="lco-code" class="lco-code"></div>
+      <div class="lco-compose-foot">
+        <button class="lco-primary" data-action="submit">${icon('sent')}傳送</button>
+        <button class="lco-secondary" data-action="run">${icon('play')}測試</button>
+        <span class="lco-hint">Ctrl+Enter 傳送 · Ctrl+' 測試 · Ctrl+F 尋找</span>
+        <button class="lco-ghost" data-action="discard" title="捨棄草稿">${icon('trash')}</button>
+      </div>
+    </div>`;
+
+  const reading = (q, snippets, lang) => `
+    <div class="lco-card lco-read-head">
+      <h1 class="lco-read-subject">${esc(q.title)}</h1>
+      <div class="lco-tags">${(q.topicTags ?? []).map((t) => `<span class="lco-tag">${esc(t.name)}</span>`).join('')}</div>
+    </div>
+    <div class="lco-card">
+      <div class="lco-card-head">
+        ${avatar('LC', 'leetcode')}
+        <div><div class="lco-sender">LeetCode 題庫</div><div class="lco-to">收件者：我</div></div>
+        <div class="lco-card-meta">#${esc(q.questionFrontendId)} · ${esc(q.difficulty)}</div>
+      </div>
+      <div class="lco-mail-body">${q.content ? sanitize(q.content) : '<p>這封郵件受到保護，需要 Premium 才能檢視。</p>'}</div>
+    </div>
+    <div id="lco-thread"></div>
+    ${snippets.length ? compose(q, snippets, lang) : ''}`;
+
+  const judgeHead = (kind, status = now()) => `
+    <div class="lco-card-head">
+      ${avatar('J', kind)}
+      <div><div class="lco-sender">LeetCode Judge</div><div class="lco-to">回覆：${kind === 'run' ? '測試' : '提交'}</div></div>
+      <div class="lco-card-meta">${status}</div>
+    </div>`;
+
+  const pendingCard = (kind) => `
+    <div class="lco-card lco-result">${judgeHead(kind, '<span class="lco-spinner lco-spinner-sm"></span>')}
+      <div class="lco-result-status">${kind === 'run' ? '測試中…' : '評測中…'}</div>
+    </div>`;
+
+  function resultCard(kind, r) {
+    const verdict = r.status_msg ?? 'Unknown';
+    const ok = verdict === 'Accepted' && r.correct_answer !== false;
+    const summary = kind === 'run' && verdict === 'Accepted' ? (r.correct_answer ? '輸出與預期相符' : '輸出與預期不符') : verdict;
+    const beats = (v) => (typeof v === 'number' ? ` · 勝過 ${v.toFixed(1)}%` : '');
+    const joinLines = (v) => (Array.isArray(v) ? v.filter((x) => x !== '').join('\n') : v);
+
+    const facts = [
+      ['執行時間', r.status_runtime && r.status_runtime + beats(r.runtime_percentile)],
+      ['記憶體', r.status_memory && r.status_memory + beats(r.memory_percentile)],
+      ['通過測資', r.total_correct != null && r.total_testcases && `${r.total_correct} / ${r.total_testcases}`],
+    ].filter(([, v]) => v);
+    const blocks = [
+      ['編譯錯誤', r.full_compile_error || r.compile_error],
+      ['執行錯誤', r.full_runtime_error || r.runtime_error],
+      ['最後執行的測資', r.last_testcase],
+      ['你的輸出', r.code_answer ?? r.code_output],
+      ['預期輸出', r.expected_code_answer ?? r.expected_output],
+      ['stdout', r.std_output_list ?? r.std_output],
+    ]
+      .map(([k, v]) => [k, joinLines(v)])
+      .filter(([, v]) => v);
+
+    return `
+      <div class="lco-card lco-result">${judgeHead(kind)}
+        <div class="lco-result-status ${ok ? 'is-ok' : 'is-bad'}">${esc(summary)}</div>
+        ${facts.length ? `<dl class="lco-kv">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
+        ${blocks.map(([k, v]) => `<div class="lco-label">${k}</div><pre class="lco-pre">${esc(v)}</pre>`).join('')}
+      </div>`;
+  }
+
+  const errorCard = (message) => `
+    <div class="lco-card lco-result">${judgeHead('error')}
+      <div class="lco-result-status is-bad">無法傳遞郵件</div><p class="lco-error">${esc(message)}</p>
+    </div>`;
+
+  const state = (iconName, title, detail = '') =>
+    `<div class="lco-empty">${icon(iconName)}<p>${esc(title)}</p><small>${esc(detail)}</small></div>`;
+  const empty = () => state('mail', '選取要閱讀的項目', '沒有選取任何項目');
+  const emptyList = () => state('inbox', '這裡空空如也', '沒有符合的郵件');
+  const errorState = (message) => state('mail', '無法載入郵件', message);
+  const loading = () => '<div class="lco-empty"><span class="lco-spinner"></span></div>';
+
+  function filterMenu(f) {
+    const radio = (name, value, label) =>
+      `<label class="lco-opt"><input type="radio" name="lco-${name}" data-filter="${name}" value="${value}" ${f[name] === value ? 'checked' : ''}>${label}</label>`;
+    const check = (name, value, label, checked) =>
+      `<label class="lco-opt"><input type="checkbox" data-filter="${name}" value="${value}" ${checked ? 'checked' : ''}>${label}</label>`;
+    return `
+      <div class="lco-filter-section">狀態</div>
+      ${radio('status', 'all', '全部')}${radio('status', 'unread', '未讀（未解）')}${radio('status', 'notac', '草稿（嘗試過）')}${radio('status', 'ac', '已回覆（已解）')}
+      <div class="lco-filter-section">難度</div>
+      ${['Easy', 'Medium', 'Hard'].map((d) => check('difficulty', d, d, f.difficulty.includes(d))).join('')}
+      <div class="lco-filter-section">其他</div>
+      ${check('hidePaid', '1', '隱藏受保護郵件（Premium）', f.hidePaid)}
+      <div class="lco-filter-section">排序</div>
+      ${radio('sort', 'id', '編號')}${radio('sort', 'rate-desc', '通過率：高 → 低')}${radio('sort', 'rate-asc', '通過率：低 → 高')}
+      <div class="lco-filter-foot"><button class="lco-secondary" data-action="clearFilters">清除篩選</button></div>`;
+  }
+
+  return { shell, folders, filterMenu, row, reading, pendingCard, resultCard, errorCard, empty, emptyList, errorState, loading };
+})();

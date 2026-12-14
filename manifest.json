@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "LeetCode Outlook",
+  "version": "0.2.0",
+  "description": "把 LeetCode 題庫偽裝成 Outlook 收件匣：讀題、寫 code、測試、提交，全部在信件介面裡完成。",
+  "permissions": ["storage"],
+  "action": {
+    "default_title": "LeetCode Outlook",
+    "default_popup": "popup/popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://leetcode.com/*", "https://leetcode.cn/*"],
+      "run_at": "document_start",
+      "css": ["src/outlook.css"],
+      "js": ["src/settings.js", "src/boot.js"]
+    },
+    {
+      "matches": ["https://leetcode.com/*", "https://leetcode.cn/*"],
+      "run_at": "document_idle",
+      "js": ["src/vendor/editor.bundle.js", "src/api.js", "src/ui.js", "src/content.js"]
+    }
+  ]
+}
