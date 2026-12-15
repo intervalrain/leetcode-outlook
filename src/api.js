@@ -42,7 +42,7 @@ globalThis.LCOApi = (() => {
 
   const QUESTION_QUERY = `query lcoQuestion($titleSlug: String!) {
     question(titleSlug: $titleSlug) {
-      questionId questionFrontendId titleSlug title content difficulty isPaidOnly exampleTestcases
+      questionId questionFrontendId titleSlug title content difficulty isPaidOnly exampleTestcases hints
       topicTags { name }
       codeSnippets { lang langSlug code }
       ${isCN ? 'translatedTitle translatedContent' : ''}

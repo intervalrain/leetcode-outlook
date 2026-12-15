@@ -184,6 +184,20 @@ globalThis.LCOUi = (() => {
       <div id="lco-code" class="lco-code"></div>
     </div>`;
 
+  // LeetCode's hints as attachments: closed at first, so nothing is given away.
+  const attachments = (hints) =>
+    hints.length
+      ? `<div class="lco-attachments">${hints
+          .map(
+            (_, i) => `
+        <button class="lco-attach" data-action="toggleHint" data-hint="${i}" aria-expanded="false">
+          ${icon('attach')}<span><b>提示 ${i + 1}.txt</b><small>${i + 1} / ${hints.length}</small></span>
+        </button>`,
+          )
+          .join('')}</div>
+      ${hints.map((hint, i) => `<div class="lco-mail-body lco-hint-body" data-hint-body="${i}" hidden><b>提示 ${i + 1}</b><div>${sanitize(hint)}</div></div>`).join('')}`
+      : '';
+
   const reading = (q, snippets, lang) => `
     <div class="lco-card lco-read-head">
       <h1 class="lco-read-subject">${esc(q.title)}</h1>
@@ -202,6 +216,7 @@ globalThis.LCOUi = (() => {
           <div class="lco-card-meta">#${esc(q.questionFrontendId)} · ${esc(q.difficulty)}</div>
         </div>
       </div>
+      ${attachments(q.hints ?? [])}
       <div class="lco-mail-body">${q.content ? sanitize(q.content) : '<p>這封郵件受到保護，需要 Premium 才能檢視。</p>'}</div>
     </div>
     <div id="lco-thread"></div>

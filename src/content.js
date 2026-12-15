@@ -409,6 +409,11 @@
     daily() {
       if (state.daily) openProblem(state.daily.slug);
     },
+    toggleHint(button) {
+      const body = els.read.querySelector(`[data-hint-body="${button.dataset.hint}"]`);
+      body.hidden = !body.hidden;
+      button.setAttribute('aria-expanded', !body.hidden);
+    },
     toggleTags() {
       state.showAllTags = !state.showAllTags;
       localStorage.setItem('lco:allTags', state.showAllTags ? '1' : '0');
@@ -452,7 +457,7 @@
     } else if (target.dataset.slug) {
       openProblem(target.dataset.slug);
     } else {
-      actions[target.dataset.action]?.();
+      actions[target.dataset.action]?.(target);
     }
   });
 

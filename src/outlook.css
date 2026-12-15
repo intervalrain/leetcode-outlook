@@ -243,6 +243,17 @@ html.lco-dark .lco-avatar { background: hsl(var(--hue, 210) 45% 24%); color: hsl
 }
 .lco-mail-body pre code { padding: 0; background: none; }
 
+/* Attachments (LeetCode's hints) */
+.lco-attachments { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+#lco-root .lco-attach { gap: 10px; min-width: 160px; padding: 6px 12px 6px 10px; border: 1px solid var(--line); border-radius: 4px; text-align: left; }
+.lco-attach:hover { background: var(--hover); }
+#lco-root .lco-attach[aria-expanded='true'] { border-color: var(--accent); background: var(--tint); }
+.lco-attach .lco-icon { width: 24px; height: 24px; color: var(--accent); }
+.lco-attach b, .lco-attach small { display: block; line-height: 1.35; }
+.lco-attach b { font-size: 13px; font-weight: 600; }
+.lco-attach small { color: var(--subtle); font-size: 12px; }
+.lco-hint-body { margin-bottom: 12px; padding: 10px 14px; border-radius: 4px; background: var(--tint); }
+
 /* ---------- Compose (inline reply) ---------- */
 .lco-compose-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .lco-field { display: flex; align-items: center; gap: 10px; min-height: 40px; border-bottom: 1px solid var(--line); }
