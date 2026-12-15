@@ -141,6 +141,19 @@ globalThis.LCOI18n = (() => {
     nothingSelected: '沒有選取任何項目',
     cannotLoad: '無法載入郵件',
 
+    // Earlier submissions
+    history: '顯示較早的郵件',
+    historyTitle: '顯示或隱藏你以前提交的解答',
+    historyLoading: '載入中…',
+    historyEmpty: '沒有較早的郵件',
+    historyFailed: '無法載入較早的郵件。',
+    historyOlder: '載入更早的郵件',
+    historyOlderTitle: '載入前 20 次提交',
+    pastTitle: '顯示或隱藏這次提交的程式碼',
+    pastFailed: '無法載入程式碼。',
+    retry: '重試',
+    retryTitle: '再載入一次',
+
     // Judge replies
     replyToRun: '回覆：測試',
     replyToSubmit: '回覆：提交',
@@ -331,6 +344,20 @@ globalThis.LCOI18n = (() => {
     nothingSelected: 'Nothing is selected',
     cannotLoad: 'Could not load the mail',
 
+    // Earlier submissions
+    history: 'Show earlier messages',
+    historyTitle: 'Show or hide your past submissions',
+    historyLoading: 'Loading…',
+    historyEmpty: 'No earlier messages',
+    historyFailed: 'The earlier messages could not be loaded.',
+    historyOlder: 'Load older messages',
+    historyOlderTitle: 'Load the 20 submissions before these',
+    pastTitle: 'Show or hide the code of this submission',
+    pastFailed: 'The code could not be loaded.',
+    retry: 'Try again',
+    retryTitle: 'Load it once more',
+
+    // Judge replies
     replyToRun: 'Re: Run',
     replyToSubmit: 'Re: Submission',
     running: 'Running…',

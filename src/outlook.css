@@ -294,6 +294,24 @@ html.lco-dark .lco-avatar { background: hsl(var(--hue, 210) 45% 24%); color: hsl
 .lco-cases-error { margin: 6px 0 0; color: var(--bad); font-size: 13px; }
 .lco-cases-error:empty { display: none; }
 
+/* ---------- Earlier submissions ---------- */
+#lco-root .lco-history { padding: 4px; }
+#lco-root .lco-history-row { width: 100%; height: 36px; gap: 8px; padding: 0 14px; border-radius: 6px; color: var(--accent); font-weight: 600; text-align: left; }
+#lco-root .lco-history-row:hover, #lco-root .lco-past-head:hover { background: var(--hover); }
+.lco-history-row[aria-expanded='true'] .lco-icon { transform: rotate(90deg); }
+#lco-history-top { padding: 4px 16px; }
+#lco-history-top:empty { display: none; }
+#lco-history-top .lco-secondary, .lco-past-body .lco-secondary { height: 28px; margin-bottom: 4px; }
+.lco-history-note { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; color: var(--subtle); font-size: 13px; }
+.lco-history .is-ok { color: var(--ok); }
+.lco-history .is-bad { color: var(--bad); }
+.lco-past { border-top: 1px solid var(--line); }
+#lco-root .lco-past-head { width: 100%; gap: 12px; padding: 8px 16px; text-align: left; }
+.lco-past-text b, .lco-past-text small { display: block; line-height: 1.4; }
+.lco-past-text b { font-weight: 600; }
+.lco-past-text small { color: var(--subtle); font-size: 12px; }
+.lco-past-body { padding: 4px 16px 4px 60px; }
+
 /* ---------- Judge replies ---------- */
 .lco-result-status { margin-bottom: 8px; font-size: 16px; font-weight: 600; }
 .lco-result-status.is-ok { color: var(--ok); }

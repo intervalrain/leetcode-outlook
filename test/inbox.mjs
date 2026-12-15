@@ -29,6 +29,8 @@ export async function inbox({ slug = 'two-sum', browser = 'en-US', language = 'a
       listTags: async () => ({ bySlug: {}, names: {} }),
       getDaily: async () => ({ slug: 'two-sum' }),
       getQuestion: async (titleSlug) => sampleQuestion(titleSlug),
+      listSubmissions: async () => ({ submissions: [], next: null }),
+      getSubmissionCode: async () => 'past code',
       judge: async () => ({ status_msg: 'Accepted', correct_answer: true }),
       ...api,
     },
