@@ -7,7 +7,9 @@ export const root = new URL('../', import.meta.url);
 
 export function load(file, globals = {}) {
   const context = vm.createContext({ console, ...globals });
-  vm.runInContext(readFileSync(new URL(file, root), 'utf8'), context, { filename: file });
+  // For scripts that build on each other: run(file) loads one more into the same page.
+  context.run = (name) => void vm.runInContext(readFileSync(new URL(name, root), 'utf8'), context, { filename: name });
+  context.run(file);
   return context;
 }
 
