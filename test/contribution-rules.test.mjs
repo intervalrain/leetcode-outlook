@@ -43,6 +43,16 @@ test('a test file must be added or changed', () => {
   assert.deepEqual(names({ files: [{ filename: 'src/test/a.test.mjs', status: 'added' }] }), ['Tests']);
 });
 
+test('a change to documentation alone needs no test', () => {
+  const files = (...list) => names({ files: list.map((filename) => ({ filename, status: 'modified' })) });
+  assert.deepEqual(files('README.md', 'docs/inbox.png', 'LICENSE', '.github/pull_request_template.md'), []);
+  assert.deepEqual(files('README.md', 'src/ui.js'), ['Tests']);
+  assert.deepEqual(files('src/vendor/LICENSES.txt'), ['Tests']);
+  assert.deepEqual(files('.github/workflows/test.yml'), ['Tests']);
+  assert.deepEqual(files(), ['Tests']);
+  assert.deepEqual(names({ files: [{ filename: 'docs/ui.js', previous_filename: 'src/ui.js', status: 'renamed' }] }), ['Tests']);
+});
+
 // A fake GitHub that remembers the reviews. Issue 12 exists, 19 is a pull request, others do not exist.
 function fakeGitHub(pull) {
   const reviews = [];

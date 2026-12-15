@@ -102,14 +102,14 @@ npm test
 本專案採用 [GitHub Flow](https://docs.github.com/en/get-started/using-github/github-flow)，`main` 是唯一的長期分支。
 
 1. 從 `main` 開一個短期分支，命名為 `<類型>/<issue 編號>-<簡短說明>`，例如 `feat/12-custom-test-cases`、`fix/34-timer-reset`。
-2. 一個 PR 只處理一張 issue，並附上對應的測試。
+2. 一個 PR 只處理一張 issue，並附上對應的測試；只改文件時不需要測試。
 3. 對 `main` 發 PR，以 squash 合併成一個 commit。
 4. 版本號為 `{major}.{minor}.{fix}`，以 tag 發布；第三碼只用於修正。
 
 每個 PR 都會執行兩項檢查，都通過且所有 review 對話都已解決才能合併：
 
 - `test`：執行測試並確認能打包。
-- `rules`：檢查分支名稱、連結的 issue（`Closes #12`）、PR 範本是否填寫，以及是否附上測試。不符合時 bot 會要求修改並列出修正方法，修好後自動撤回。
+- `rules`：檢查分支名稱、連結的 issue（`Closes #12`）、PR 範本是否填寫，以及是否附上測試（只改文件的 PR 不需要）。不符合時 bot 會要求修改並列出修正方法，修好後自動撤回。
 
 `main` 上已有未完成的功能時，hotfix 的步驟（以 v0.4.1 → v0.4.2 為例）：
 
@@ -121,14 +121,14 @@ npm test
 This project follows [GitHub Flow](https://docs.github.com/en/get-started/using-github/github-flow). `main` is the only permanent branch.
 
 1. Create a short-lived branch from `main`, named `<type>/<issue number>-<short description>`, such as `feat/12-custom-test-cases` or `fix/34-timer-reset`.
-2. Cover one issue per pull request, and include its tests.
+2. Cover one issue per pull request, and include its tests. Changes to documentation alone need none.
 3. Open the pull request against `main`. It is squashed into a single commit when merged.
 4. Versions are `{major}.{minor}.{fix}` and are released from tags. The third number is only for fixes.
 
 Two checks run on every pull request. It can be merged only when both pass and all review conversations are resolved:
 
 - `test`: runs the tests and builds the package.
-- `rules`: checks the branch name, the linked issue (`Closes #12`), the completed template and the included tests. If a rule is broken, a bot requests changes and explains how to fix it. It withdraws the request once every rule is met.
+- `rules`: checks the branch name, the linked issue (`Closes #12`), the completed template and the included tests (not needed when only documentation changes). If a rule is broken, a bot requests changes and explains how to fix it. It withdraws the request once every rule is met.
 
 If `main` already has unfinished features, make a hotfix like this (from v0.4.1 to v0.4.2):
 

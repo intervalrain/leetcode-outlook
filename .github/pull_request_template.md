@@ -7,7 +7,8 @@ Closes #
 
 ## Tests
 
-<!-- One row per acceptance criterion of the issue: the automated test that covers it. -->
+<!-- One row per acceptance criterion of the issue: the automated test that covers it.
+     If only documentation changes, write "Documentation only" instead. -->
 
 | Acceptance criterion | Test |
 |---|---|

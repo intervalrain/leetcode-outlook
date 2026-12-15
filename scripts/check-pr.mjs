@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 const BRANCH = /^(build|chore|ci|docs|feat|fix|perf|refactor|test)\/\d+-[a-z0-9]+(-[a-z0-9]+)*$/;
 const CLOSES = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+#(\d+)\b/gi;
 const TEST_FILE = /^test\/.+\.test\.mjs$/;
+const DOC_FILE = /\.md$|^LICENSE$|^docs\//;
 const BOT = 'github-actions[bot]';
 const MARKER = '<!-- contribution-rules -->'; // tells this bot's reviews from other workflows' ones
 
@@ -24,7 +25,7 @@ function sections(markdown) {
   );
 }
 
-// files: [{ filename, status }]. issues: the numbers in the description that are real issues.
+// files: [{ filename, status, previous_filename? }]. issues: the numbers in the description that are real issues.
 export function brokenRules({ branch, body, files, issues, template }) {
   const broken = [];
   if (!BRANCH.test(branch)) {
@@ -41,8 +42,10 @@ export function brokenRules({ branch, body, files, issues, template }) {
   if (missing.length) {
     broken.push(`**Template.** Fill in these sections of the description: ${missing.map((h) => `"## ${h}"`).join(', ')}. Copy them from \`.github/pull_request_template.md\` if they are gone.`);
   }
-  if (!files.some((f) => TEST_FILE.test(f.filename) && f.status !== 'removed')) {
-    broken.push('**Tests.** Add or update a test in `test/*.test.mjs` that covers this change.');
+  // A renamed file counts under both names, so code moved to docs/ is still a code change.
+  const docsOnly = files.length > 0 && files.every((f) => [f.filename, f.previous_filename ?? f.filename].every((name) => DOC_FILE.test(name)));
+  if (!docsOnly && !files.some((f) => TEST_FILE.test(f.filename) && f.status !== 'removed')) {
+    broken.push('**Tests.** Add or update a test in `test/*.test.mjs` that covers this change. Only pull requests that change nothing but documentation need no test.');
   }
   return broken;
 }
