@@ -61,11 +61,11 @@
       key: 'folders',
       title: t('folders'),
       items: [
-        { key: 'inbox', name: t('inbox'), icon: 'inbox', test: () => true, badge: isUnread },
-        { key: 'daily', name: t('daily'), icon: 'flag', test: isDaily, badge: (p) => isDaily(p) && isUnread(p) },
-        { key: 'unread', name: t('unread'), icon: 'unread', test: isUnread },
-        { key: 'drafts', name: t('drafts'), icon: 'draft', test: (p) => p.status === 'notac' },
-        { key: 'sent', name: t('sent'), icon: 'sent', test: (p) => p.status === 'ac' },
+        { key: 'inbox', name: t('inbox'), title: t('inboxTitle'), icon: 'inbox', test: () => true, badge: isUnread },
+        { key: 'daily', name: t('daily'), title: t('dailyFolderTitle'), icon: 'flag', test: isDaily, badge: (p) => isDaily(p) && isUnread(p) },
+        { key: 'unread', name: t('unread'), title: t('unreadTitle'), icon: 'unread', test: isUnread },
+        { key: 'drafts', name: t('drafts'), title: t('draftsTitle'), icon: 'draft', test: (p) => p.status === 'notac' },
+        { key: 'sent', name: t('sent'), title: t('sentTitle'), icon: 'sent', test: (p) => p.status === 'ac' },
       ],
     },
     {
@@ -74,6 +74,7 @@
       items: ['Easy', 'Medium', 'Hard'].map((d) => ({
         key: d.toLowerCase(),
         name: d,
+        title: t('difficultyTitle', d),
         icon: 'folder',
         test: (p) => p.difficulty === d,
       })),
@@ -82,6 +83,7 @@
   const tagFolder = (slug) => ({
     key: `tag:${slug}`,
     name: state.tags?.names[slug] ?? slug,
+    title: t('tagTitle', state.tags?.names[slug] ?? slug),
     icon: 'tag',
     test: (p) => p.tags.includes(slug),
   });

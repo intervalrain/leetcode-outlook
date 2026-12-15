@@ -72,7 +72,7 @@ globalThis.LCOUi = (() => {
 
   const shell = () => `
     <header class="lco-top">
-      <button class="lco-top-btn" title="${t('apps')}">${icon('grid')}</button>
+      <button class="lco-top-btn" title="${t('decoration', t('apps'))}">${icon('grid')}</button>
       <span class="lco-brand">Outlook</span>
       <label class="lco-search">${icon('search')}<input id="lco-search" type="search" placeholder="${t('search')}" autocomplete="off"></label>
       <div class="lco-top-right">
@@ -82,10 +82,10 @@ globalThis.LCOUi = (() => {
       </div>
     </header>
     <nav class="lco-rail">
-      <button class="is-active" title="${t('mail')}">${icon('mail')}</button>
-      <button title="${t('calendar')}">${icon('calendar')}</button>
-      <button title="${t('people')}">${icon('people')}</button>
-      <button title="${t('todo')}">${icon('todo')}</button>
+      <button class="is-active" title="${t('mailTitle')}">${icon('mail')}</button>
+      <button title="${t('decoration', t('calendar'))}">${icon('calendar')}</button>
+      <button title="${t('decoration', t('people'))}">${icon('people')}</button>
+      <button title="${t('decoration', t('todo'))}">${icon('todo')}</button>
     </nav>
     <div class="lco-tabs">
       <button class="lco-menu-btn" data-action="toggleFolders" title="${t('toggleFoldersTitle')}" aria-label="${t('toggleFoldersTitle')}">${icon('menu')}</button>
@@ -102,16 +102,16 @@ globalThis.LCOUi = (() => {
       <span class="lco-sep"></span>
       <button data-action="daily" title="${t('dailyTitle')}">${icon('flag')}${t('daily')}</button>
       <span class="lco-sep"></span>
-      <button data-action="reply">${icon('reply')}${t('reply')}</button>
-      <button data-action="run" title="Ctrl+'">${icon('play')}${t('run')}</button>
-      <button data-action="submit" title="Ctrl+Enter">${icon('sent')}${t('submit')}</button>
+      <button data-action="reply" title="${t('replyTitle')}">${icon('reply')}${t('reply')}</button>
+      <button data-action="run" title="${t('runTitle')}">${icon('play')}${t('run')}</button>
+      <button data-action="submit" title="${t('submitTitle')}">${icon('sent')}${t('submit')}</button>
       <span class="lco-sep"></span>
-      <button data-action="prev">${icon('up')}${t('previous')}</button>
-      <button data-action="next">${icon('down')}${t('next')}</button>
+      <button data-action="prev" title="${t('previousTitle')}">${icon('up')}${t('previous')}</button>
+      <button data-action="next" title="${t('nextTitle')}">${icon('down')}${t('next')}</button>
     </div>
     <div class="lco-ribbon" data-panel="view">
-      <button data-action="toggleFolders">${icon('pane')}${t('folderPane')}</button>
-      <button data-action="toggleTheme">${icon('moon')}${t('darkOrLight')}</button>
+      <button data-action="toggleFolders" title="${t('toggleFoldersTitle')}">${icon('pane')}${t('folderPane')}</button>
+      <button data-action="toggleTheme" title="${t('toggleThemeTitle')}">${icon('moon')}${t('darkOrLight')}</button>
       <span class="lco-sep"></span>
       <button data-action="toggleAutoComplete" data-setting="autoComplete" title="${t('autoCompleteTitle')}">${icon('suggest')}${t('autoComplete')}</button>
       <button data-action="toggleVim" data-setting="vimMode" title="${t('vimModeTitle')}">${icon('keyboard')}${t('vimMode')}</button>
@@ -146,7 +146,7 @@ globalThis.LCOUi = (() => {
       ${group.collapsed ? '' : group.items
         .map(
           (f) => `
-        <button class="lco-folder ${f.key === activeKey ? 'is-active' : ''}" data-folder="${esc(f.key)}" title="${esc(f.name)}">
+        <button class="lco-folder ${f.key === activeKey ? 'is-active' : ''}" data-folder="${esc(f.key)}" title="${esc(f.title)}">
           ${icon(f.icon)}<span class="lco-folder-name">${esc(f.name)}</span><span class="lco-count">${f.count || ''}</span>
         </button>`,
         )
@@ -173,8 +173,8 @@ globalThis.LCOUi = (() => {
   const compose = (q, snippets, lang) => `
     <div class="lco-card lco-compose">
       <div class="lco-compose-bar">
-        <button class="lco-primary" data-action="submit" title="Ctrl+Enter">${icon('sent')}${t('submit')}</button>
-        <button class="lco-secondary" data-action="run" title="Ctrl+'">${icon('play')}${t('run')}</button>
+        <button class="lco-primary" data-action="submit" title="${t('submitTitle')}">${icon('sent')}${t('submit')}</button>
+        <button class="lco-secondary" data-action="run" title="${t('runTitle')}">${icon('play')}${t('run')}</button>
         <select id="lco-lang" title="${t('language')}">
           ${snippets.map((s) => `<option value="${esc(s.langSlug)}" ${s.langSlug === lang ? 'selected' : ''}>${esc(s.lang)}</option>`).join('')}
         </select>
@@ -216,9 +216,9 @@ globalThis.LCOUi = (() => {
         <div><div class="lco-sender">${t('sender')}</div><div class="lco-to">${t('toMe')}</div></div>
         <div class="lco-card-side">
           <div class="lco-card-actions">
-            <button data-action="reply" title="${t('reply')}" aria-label="${t('reply')}">${icon('reply')}</button>
-            <button data-action="run" title="${t('run')}" aria-label="${t('run')}">${icon('play')}</button>
-            <button data-action="submit" title="${t('submit')}" aria-label="${t('submit')}">${icon('sent')}</button>
+            <button data-action="reply" title="${t('replyTitle')}" aria-label="${t('reply')}">${icon('reply')}</button>
+            <button data-action="run" title="${t('runTitle')}" aria-label="${t('run')}">${icon('play')}</button>
+            <button data-action="submit" title="${t('submitTitle')}" aria-label="${t('submit')}">${icon('sent')}</button>
           </div>
           <div class="lco-card-meta">#${esc(q.questionFrontendId)} · ${esc(q.difficulty)}</div>
         </div>

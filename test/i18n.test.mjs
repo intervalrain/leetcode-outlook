@@ -109,6 +109,38 @@ test('the whole interface is in Chinese, with the editor', async () => {
   assert.doesNotMatch(ownText(window), /undefined/);
 });
 
+// One folder per line: what its tooltip must say about the problems in it.
+const FOLDERS = {
+  en: { inbox: /All/, daily: /Today/, unread: /not solved/, drafts: /attempted but not solved/, sent: /have solved/, easy: /Easy/, medium: /Medium/, hard: /Hard/, 'tag:t1': /tagged "t1"/ },
+  zh: { inbox: /所有/, daily: /今天/, unread: /還沒解出/, drafts: /提交過但還沒解出/, sent: /已解出/, easy: /Easy/, medium: /Medium/, hard: /Hard/, 'tag:t1': /「t1」/ },
+};
+
+for (const language of ['en', 'zh']) {
+  test(`every button and folder explains what it does on LeetCode (${language})`, async () => {
+    const { window, $ } = await inbox({ language });
+    const all = (selector) => [...window.document.querySelectorAll(selector)];
+    const buttons = all('.lco-ribbon button, .lco-compose button, .lco-card-actions button, .lco-rail button, .lco-timer button, .lco-top-btn:not([data-tab])');
+    assert.ok(buttons.length >= 20);
+    for (const button of buttons) {
+      const label = button.textContent.trim();
+      const tooltip = button.title;
+      assert.ok(tooltip.length > label.length && tooltip.length > 3, `${button.outerHTML.slice(0, 90)} needs a tooltip that says more than its name`);
+      assert.doesNotMatch(tooltip, /^Ctrl|undefined/);
+    }
+    for (const button of all('[data-action="submit"]')) assert.match(button.title, language === 'en' ? /^Submit your solution \(Ctrl\+Enter\)$/ : /^提交你的解答 \(Ctrl\+Enter\)$/);
+
+    const folders = all('[data-folder]');
+    assert.ok(folders.length > 8);
+    for (const [key, expected] of Object.entries(FOLDERS[language])) assert.match($(`[data-folder="${key}"]`).title, expected, key);
+    for (const folder of folders) assert.notEqual(folder.title, folder.querySelector('.lco-folder-name').textContent);
+  });
+}
+
+test('the English interface uses the terms of Outlook', () => {
+  const terms = { inbox: 'Inbox', drafts: 'Drafts', sent: 'Sent Items', newMail: 'New mail', submit: 'Send', reply: 'Reply', calendar: 'Calendar', people: 'People', todo: 'To Do', home: 'Home', view: 'View', help: 'Help' };
+  for (const [key, term] of Object.entries(terms)) assert.equal(en[key], term);
+});
+
 test('the Chinese editor texts still match the texts CodeMirror uses', () => {
   const bundle = read('src/vendor/editor.bundle.js');
   for (const phrase of Object.keys(zh.editor)) assert.ok(bundle.includes(`"${phrase}"`), phrase);
