@@ -145,12 +145,14 @@ for (const language of ['en', 'zh']) {
   test(`every button and folder explains what it does on LeetCode (${language})`, async () => {
     const { window, $ } = await inbox({ language });
     const all = (selector) => [...window.document.querySelectorAll(selector)];
-    const buttons = all('.lco-ribbon button, .lco-compose button, .lco-card-actions button, .lco-rail button, .lco-timer button, .lco-top-btn:not([data-tab])');
+    // Every button, so a new one cannot be forgotten. Group headers only fold the list below them.
+    const buttons = all('#lco-root button:not([data-group])');
+    const names = ['settings', 'mail', 'calendar', 'people', 'todo', 'apps', 'reply', 'run', 'submit', 'filterAndSort'].map((key) => (language === 'en' ? en : zh)[key]);
     assert.ok(buttons.length >= 20);
     for (const button of buttons) {
       const label = button.textContent.trim();
       const tooltip = button.title;
-      assert.ok(tooltip !== label && tooltip.length > 3, `${button.outerHTML.slice(0, 90)} needs a tooltip that says more than its name`);
+      assert.ok(tooltip !== label && !names.includes(tooltip) && tooltip.length > 3, `${button.outerHTML.slice(0, 90)} needs a tooltip that says more than its name`);
       assert.doesNotMatch(tooltip, /^Ctrl|undefined/);
     }
     for (const button of all('[data-action="submit"]')) assert.match(button.title, language === 'en' ? /^Submit your solution \(Ctrl\+Enter\)$/ : /^提交你的解答 \(Ctrl\+Enter\)$/);

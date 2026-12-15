@@ -77,7 +77,7 @@ globalThis.LCOUi = (() => {
       <label class="lco-search">${icon('search')}<input id="lco-search" type="search" placeholder="${t('search')}" autocomplete="off"></label>
       <div class="lco-top-right">
         <button class="lco-top-btn" id="lco-theme-btn" data-action="toggleTheme"></button>
-        <button class="lco-top-btn" data-tab="view" title="${t('settings')}">${icon('settings')}</button>
+        <button class="lco-top-btn" data-tab="view" title="${t('settingsTitle')}" aria-label="${t('settings')}">${icon('settings')}</button>
         <span class="lco-avatar lco-avatar-me">${t('me')}</span>
       </div>
     </header>
@@ -89,9 +89,9 @@ globalThis.LCOUi = (() => {
     </nav>
     <div class="lco-tabs">
       <button class="lco-menu-btn" data-action="toggleFolders" title="${t('toggleFoldersTitle')}" aria-label="${t('toggleFoldersTitle')}">${icon('menu')}</button>
-      <button class="lco-tab is-active" data-tab="home">${t('home')}</button>
-      <button class="lco-tab" data-tab="view">${t('view')}</button>
-      <button class="lco-tab" data-tab="help">${t('help')}</button>
+      <button class="lco-tab is-active" data-tab="home" title="${t('homeTitle')}">${t('home')}</button>
+      <button class="lco-tab" data-tab="view" title="${t('viewTitle')}">${t('view')}</button>
+      <button class="lco-tab" data-tab="help" title="${t('helpTitle')}">${t('help')}</button>
       <div class="lco-timer" id="lco-timer" hidden>
         <button id="lco-timer-toggle" data-action="toggleTimer">${icon('pause')}${icon('play')}<span id="lco-timer-text"></span></button>
         <button data-action="resetTimer" title="${t('resetTimer')}" aria-label="${t('resetTimer')}">${icon('reset')}</button>
@@ -126,7 +126,7 @@ globalThis.LCOUi = (() => {
         <div class="lco-list-head">
           <span id="lco-folder-title"></span><span id="lco-list-count"></span>
           <div class="lco-filter">
-            <button class="lco-filter-btn" id="lco-filter-btn" data-action="toggleFilter" title="${t('filterAndSort')}" aria-label="${t('filterAndSort')}">
+            <button class="lco-filter-btn" id="lco-filter-btn" data-action="toggleFilter" title="${t('filterAndSortTitle')}" aria-label="${t('filterAndSort')}">
               <span class="lco-filter-badge" id="lco-filter-badge"></span>${icon('filter')}
             </button>
             <div class="lco-filter-menu" id="lco-filter-menu"></div>
@@ -151,7 +151,7 @@ globalThis.LCOUi = (() => {
         </button>`,
         )
         .join('')}
-      ${group.more && !group.collapsed ? `<button class="lco-folder lco-folder-more" data-action="${group.more.action}">${esc(group.more.label)}</button>` : ''}`,
+      ${group.more && !group.collapsed ? `<button class="lco-folder lco-folder-more" data-action="${group.more.action}" title="${t('moreTagsTitle')}">${esc(group.more.label)}</button>` : ''}`,
       )
       .join('');
 
@@ -191,7 +191,7 @@ globalThis.LCOUi = (() => {
       ? `<div class="lco-attachments">${hints
           .map(
             (_, i) => `
-        <button class="lco-attach" data-action="toggleHint" data-hint="${i}" aria-expanded="false">
+        <button class="lco-attach" data-action="toggleHint" data-hint="${i}" title="${t('hintTitle')}" aria-expanded="false">
           ${icon('attach')}<span><b>${t('hint', i + 1)}.txt</b><small>${i + 1} / ${hints.length}</small></span>
         </button>`,
           )
