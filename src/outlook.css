@@ -1,34 +1,36 @@
 /* ---------- Hide LeetCode while the theme is on (injected before first paint) ---------- */
 html.lco-on,
-html.lco-on body { background: #f0f0f0 !important; overflow: hidden !important; }
+html.lco-on body { background: #ebebeb !important; overflow: hidden !important; }
 html.lco-on.lco-dark,
-html.lco-on.lco-dark body { background: #1f1f1f !important; }
+html.lco-on.lco-dark body { background: #141414 !important; }
 html.lco-on body > :not(#lco-root) { display: none !important; }
 
 /* ---------- Tokens ---------- */
 #lco-root {
-  --bg: #f0f0f0; --pane: #fff; --text: #242424; --muted: #424242; --subtle: #707070;
+  --bg: #ebebeb; --pane: #fff; --text: #242424; --muted: #424242; --subtle: #707070;
   --line: #e6e6e6; --accent: #0f6cbd; --accent-hover: #115ea3; --on-accent: #fff;
-  --hover: #f5f5f5; --hover-on-bg: rgba(0, 0, 0, .05); --selected: #ebf3fc; --top: #0f6cbd;
+  --hover: #f5f5f5; --hover-on-bg: rgba(0, 0, 0, .05); --selected: #cfe4fa; --tint: #ebf3fc;
   --search: #fff; --ok: #0e700e; --bad: #c50f1f; --code-bg: #f7f7f7;
   --scroll: #c7c7c7; --scroll-hover: #9e9e9e;
+  --purple: #7160e8;
   --shadow: 0 0 2px rgba(0, 0, 0, .12), 0 1px 2px rgba(0, 0, 0, .14);
   --mono: Consolas, 'Cascadia Mono', 'SFMono-Regular', Menlo, 'Courier New', monospace;
 
   color-scheme: light; /* native controls and scrollbars follow the theme */
   position: fixed; inset: 0; z-index: 2147483647;
-  display: grid; grid-template-rows: 48px auto 1fr;
+  display: grid; grid-template: 48px 36px auto minmax(0, 1fr) / 48px minmax(0, 1fr);
   background: var(--bg); color: var(--text);
   font: 14px/1.43 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Microsoft JhengHei', 'PingFang TC', sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 html.lco-dark #lco-root {
-  --bg: #1f1f1f; --pane: #292929; --text: #fff; --muted: #d6d6d6; --subtle: #adadad;
+  --bg: #141414; --pane: #292929; --text: #fff; --muted: #d6d6d6; --subtle: #adadad;
   --line: #3d3d3d; --accent: #479ef5; --accent-hover: #62abf5; --on-accent: #0a0a0a;
-  --hover: #333; --hover-on-bg: rgba(255, 255, 255, .06); --selected: #0c3b5e; --top: #0a0a0a;
+  --hover: #333; --hover-on-bg: rgba(255, 255, 255, .06); --selected: #0c3b5e; --tint: #082338;
   --search: #333; --ok: #54b054; --bad: #f1707b; --code-bg: #1f1f1f;
   --scroll: #5c5c5c; --scroll-hover: #808080;
   color-scheme: dark;
+  --purple: #a79cf1;
   --shadow: 0 0 2px rgba(0, 0, 0, .4), 0 1px 2px rgba(0, 0, 0, .5);
 }
 
@@ -52,28 +54,49 @@ html.lco-dark #lco-root {
 }
 
 /* ---------- Top bar ---------- */
-.lco-top { display: flex; align-items: center; gap: 12px; padding: 0 12px; background: var(--top); color: #fff; }
-.lco-top-btn { width: 32px; height: 32px; justify-content: center; border-radius: 4px; }
-.lco-top-btn:hover { background: rgba(255, 255, 255, .14); }
-.lco-brand { min-width: 176px; font-size: 16px; font-weight: 600; }
-.lco-search {
-  flex: 0 1 560px; height: 32px; display: flex; align-items: center; gap: 8px;
-  padding: 0 10px; border-radius: 4px; background: var(--search); color: var(--subtle);
+.lco-top {
+  grid-column: 1 / -1; display: grid; grid-template-columns: 32px 1fr minmax(200px, 560px) 1fr;
+  align-items: center; gap: 12px; padding: 0 12px 0 8px;
 }
+.lco-top-btn { width: 32px; height: 32px; justify-content: center; border-radius: 4px; }
+.lco-top-btn:hover { background: var(--hover-on-bg); }
+.lco-brand { font-size: 14px; font-weight: 600; }
+.lco-search {
+  height: 32px; display: flex; align-items: center; gap: 8px;
+  padding: 0 10px; border-radius: 4px; background: var(--search); color: var(--subtle); box-shadow: var(--shadow);
+}
+.lco-search:focus-within { box-shadow: inset 0 -2px var(--accent), var(--shadow); }
 .lco-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); }
 .lco-top-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 
 .lco-avatar {
   width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 50%;
-  background: hsl(var(--hue, 210) 42% 40%); color: #fff; font-size: 12px; font-weight: 600;
+  background: hsl(var(--hue, 210) 60% 86%); color: hsl(var(--hue, 210) 70% 24%); font-size: 12px; font-weight: 600;
 }
-.lco-avatar-me { background: #8764b8; }
+html.lco-dark .lco-avatar { background: hsl(var(--hue, 210) 45% 24%); color: hsl(var(--hue, 210) 65% 82%); }
+#lco-root .lco-avatar-me { background: #8764b8; color: #fff; }
+
+/* ---------- Ribbon tabs ---------- */
+.lco-tabs { display: flex; align-items: center; gap: 4px; padding-right: 8px; }
+.lco-menu-btn { width: 32px; height: 32px; justify-content: center; border-radius: 4px; }
+.lco-tab { position: relative; height: 32px; padding: 0 10px; border-radius: 4px; }
+.lco-menu-btn:hover, .lco-tab:hover, .lco-timer button:hover { background: var(--hover-on-bg); }
+.lco-tab.is-active { font-weight: 600; }
+.lco-tab.is-active::after { content: ''; position: absolute; inset: auto 10px 2px; height: 3px; border-radius: 2px; background: var(--accent); }
 
 /* ---------- Ribbon ---------- */
 .lco-ribbon {
-  display: flex; align-items: center; gap: 2px; margin: 8px 8px 0; padding: 6px 8px;
+  display: none; align-items: center; gap: 2px; margin: 0 8px 0 0; padding: 4px 8px;
   background: var(--pane); border-radius: 8px; box-shadow: var(--shadow); overflow-x: auto;
 }
+/* Colour-coded command icons, as in Outlook's simplified ribbon. */
+.lco-ribbon.is-active { display: flex; }
+.lco-ribbon [data-action='daily'] .lco-icon { color: var(--bad); }
+.lco-ribbon [data-action='reply'] .lco-icon, .lco-card-actions [data-action='reply'] .lco-icon { color: var(--purple); }
+.lco-ribbon [data-action='run'] .lco-icon { color: var(--ok); }
+.lco-ribbon [data-action='submit'] .lco-icon, .lco-ribbon [data-action='toggleFolders'] .lco-icon { color: var(--accent); }
+.lco-help { height: 40px; gap: 20px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+.lco-help kbd { margin-right: 6px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--code-bg); font: 12px var(--mono); }
 .lco-ribbon button { height: 32px; padding: 0 10px; border-radius: 4px; }
 .lco-ribbon button:hover { background: var(--hover); }
 #lco-root .lco-primary {
@@ -82,7 +105,9 @@ html.lco-dark #lco-root {
 }
 #lco-root .lco-primary:hover { background: var(--accent-hover); }
 .lco-sep { width: 1px; height: 20px; margin: 0 6px; background: var(--line); flex: none; }
-.lco-timer { display: flex; align-items: center; margin-left: auto; padding-left: 8px; }
+.lco-timer { display: flex; align-items: center; margin-left: auto; font-size: 13px; }
+.lco-timer button { height: 28px; padding: 0 8px; border-radius: 4px; }
+.lco-timer .lco-icon { width: 16px; height: 16px; }
 .lco-timer[hidden] { display: none; }
 #lco-timer-text { min-width: 40px; font-variant-numeric: tabular-nums; text-align: right; }
 .lco-timer.is-paused { color: var(--subtle); }
@@ -93,25 +118,31 @@ html.lco-dark #lco-root {
 
 /* ---------- Layout ---------- */
 .lco-main {
-  display: grid; grid-template-columns: 44px 220px minmax(300px, 380px) minmax(0, 1fr);
-  gap: 8px; padding: 8px; min-height: 0;
+  display: grid; grid-template-columns: 220px minmax(300px, 360px) minmax(0, 1fr);
+  gap: 8px; padding: 8px 8px 8px 0; min-height: 0;
 }
-.lco-rail { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.lco-rail button { width: 40px; height: 40px; justify-content: center; border-radius: 6px; color: var(--subtle); }
+.is-folders-hidden .lco-main { grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); }
+.is-folders-hidden .lco-folders { display: none; }
+.lco-rail { grid-row: 2 / -1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.lco-rail button { position: relative; width: 40px; height: 40px; justify-content: center; border-radius: 6px; color: var(--subtle); }
 .lco-rail button:hover { background: var(--hover-on-bg); }
-.lco-rail button.is-active { color: var(--accent); background: var(--pane); box-shadow: var(--shadow); }
+.lco-rail button.is-active { color: var(--accent); }
+.lco-rail button.is-active .lco-icon { fill: color-mix(in srgb, currentColor 22%, transparent); }
+.lco-rail button.is-active::before { content: ''; position: absolute; left: -4px; width: 3px; height: 20px; border-radius: 2px; background: var(--accent); }
 .lco-rail .lco-icon { width: 20px; height: 20px; }
 
 /* ---------- Folder pane ---------- */
 .lco-folders { min-height: 0; overflow: auto; }
-.lco-folder-group { padding: 12px 12px 4px; font-size: 13px; font-weight: 600; }
-.lco-folder-group:first-child { padding-top: 4px; }
-.lco-folder { width: 100%; height: 32px; padding: 0 12px; border-radius: 4px; gap: 10px; }
+#lco-root .lco-folder-group { width: 100%; height: 32px; margin-top: 4px; padding: 0 6px; border-radius: 4px; font-weight: 600; }
+#lco-root .lco-folder-group:first-child { margin-top: 0; }
+.lco-folder-group:hover { background: var(--hover-on-bg); }
+.lco-folder-group .lco-icon { width: 14px; height: 14px; }
+.lco-folder { width: 100%; height: 32px; padding: 0 12px 0 22px; border-radius: 4px; gap: 10px; }
 .lco-folder:hover { background: var(--hover-on-bg); }
 .lco-folder.is-active { background: var(--selected); font-weight: 600; }
 .lco-folder-name { flex: 1; overflow: hidden; text-overflow: ellipsis; text-align: left; }
 .lco-count { color: var(--accent); font-size: 13px; font-weight: 600; }
-#lco-root .lco-folder-more { height: 28px; padding-left: 40px; color: var(--accent); font-size: 13px; }
+#lco-root .lco-folder-more { height: 28px; padding-left: 50px; color: var(--accent); font-size: 13px; }
 
 /* ---------- Message list ---------- */
 .lco-list {
@@ -149,7 +180,7 @@ html.lco-dark #lco-root {
 }
 .lco-chip:hover { background: var(--hover); }
 .lco-chip input { position: absolute; opacity: 0; pointer-events: none; }
-.lco-chip:has(input:checked) { border-color: var(--accent); background: var(--selected); color: var(--accent); font-weight: 600; }
+.lco-chip:has(input:checked) { border-color: var(--accent); background: var(--tint); color: var(--accent); font-weight: 600; }
 .lco-chip:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
 .lco-filter-foot { margin-top: 6px; padding: 8px 14px 4px; border-top: 1px solid var(--line); }
 /* One line, always: a long tag name is truncated instead of making the header taller. */
@@ -187,11 +218,15 @@ html.lco-dark #lco-root {
 .lco-read-subject { margin: 0; color: var(--text); font-size: 20px; font-weight: 600; line-height: 1.3; }
 .lco-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .lco-tags:empty { display: none; }
-.lco-tag { padding: 1px 8px; border-radius: 4px; background: var(--selected); color: var(--accent); font-size: 12px; }
+.lco-tag { padding: 1px 8px; border-radius: 4px; background: var(--tint); color: var(--accent); font-size: 12px; }
 .lco-card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .lco-sender { font-weight: 600; }
 .lco-to { color: var(--subtle); font-size: 12px; }
 .lco-card-meta { margin-left: auto; color: var(--subtle); font-size: 12px; }
+.lco-card-side { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; margin-left: auto; }
+.lco-card-actions { display: flex; gap: 2px; }
+.lco-card-actions button { width: 32px; height: 28px; justify-content: center; border-radius: 4px; color: var(--muted); }
+.lco-card-actions button:hover { background: var(--hover); }
 
 .lco-mail-body { line-height: 1.6; overflow-wrap: anywhere; }
 .lco-mail-body p { margin: 0 0 12px; }
@@ -208,23 +243,22 @@ html.lco-dark #lco-root {
 .lco-mail-body pre code { padding: 0; background: none; }
 
 /* ---------- Compose (inline reply) ---------- */
-.lco-compose-head {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px;
-  padding-bottom: 10px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px;
-}
-.lco-compose-head select {
-  margin-left: auto; height: 28px; padding: 0 8px;
+.lco-compose-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.lco-field { display: flex; align-items: center; gap: 10px; min-height: 40px; border-bottom: 1px solid var(--line); }
+.lco-field-name { padding: 3px 10px; border: 1px solid var(--line); border-radius: 4px; font-size: 13px; }
+.lco-pill { display: inline-flex; align-items: center; gap: 6px; padding-right: 10px; border-radius: 12px; background: var(--code-bg); font-size: 13px; }
+.lco-pill .lco-avatar { width: 24px; height: 24px; font-size: 10px; }
+.lco-compose-bar select {
+  height: 32px; margin-left: auto; padding: 0 8px;
   border: 1px solid var(--line); border-radius: 4px; background: var(--pane);
 }
 .lco-code { margin: 10px 0; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
 .lco-code .cm-editor { height: 60vh; min-height: 320px; }
 .lco-code .cm-editor.cm-focused { outline: none; }
 .lco-code:focus-within { border-color: var(--accent); }
-.lco-compose-foot { display: flex; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
 .lco-secondary { height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 4px; }
 .lco-secondary:hover, .lco-ghost:hover { background: var(--hover); }
-.lco-ghost { width: 32px; height: 32px; justify-content: center; margin-left: auto; border-radius: 4px; color: var(--subtle); }
-.lco-hint { color: var(--subtle); font-size: 12px; }
+.lco-ghost { width: 32px; height: 32px; justify-content: center; border-radius: 4px; color: var(--subtle); }
 
 /* ---------- Judge replies ---------- */
 .lco-result-status { margin-bottom: 8px; font-size: 16px; font-weight: 600; }
@@ -260,7 +294,6 @@ html.lco-boss .lco-boss p { margin: 0; color: var(--text); font-size: 18px; font
 
 /* ---------- Narrow windows ---------- */
 @media (max-width: 1100px) {
-  .lco-main { grid-template-columns: 44px minmax(260px, 320px) minmax(0, 1fr); }
+  .lco-main, .is-folders-hidden .lco-main { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); }
   .lco-folders { display: none; }
-  .lco-brand { min-width: 0; }
 }

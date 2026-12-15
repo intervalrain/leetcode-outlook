@@ -20,10 +20,14 @@ globalThis.LCOUi = (() => {
     reset: '<path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5"/><path d="M4 4v4.5h4.5"/>',
     trash: '<path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13"/>',
     up: '<path d="m6 15 6-6 6 6"/>',
+    right: '<path d="m9 6 6 6-6 6"/>',
     down: '<path d="m6 9 6 6 6-6"/>',
     lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
     new: '<path d="M12 5v14M5 12h14"/>',
-    filter: '<path d="M4 5h16l-6 7.5V19l-4 1v-7.5z"/>',
+    filter: '<path d="M4 7h16M7 12h10M10 17h4"/>',
+    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    pane: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14"/>',
+    settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     flag: '<path d="M5 21V4"/><path d="M5 4h12l-2.5 4.5L17 13H5"/>',
     tag: '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -69,11 +73,29 @@ globalThis.LCOUi = (() => {
       <label class="lco-search">${icon('search')}<input id="lco-search" type="search" placeholder="搜尋" autocomplete="off"></label>
       <div class="lco-top-right">
         <button class="lco-top-btn" id="lco-theme-btn" data-action="toggleTheme"></button>
+        <button class="lco-top-btn" data-tab="view" title="設定">${icon('settings')}</button>
         <span class="lco-avatar lco-avatar-me">我</span>
       </div>
     </header>
-    <div class="lco-ribbon">
+    <nav class="lco-rail">
+      <button class="is-active" title="郵件">${icon('mail')}</button>
+      <button title="行事曆">${icon('calendar')}</button>
+      <button title="人員">${icon('people')}</button>
+      <button title="待辦事項">${icon('todo')}</button>
+    </nav>
+    <div class="lco-tabs">
+      <button class="lco-menu-btn" data-action="toggleFolders" title="隱藏或顯示資料夾窗格" aria-label="隱藏或顯示資料夾窗格">${icon('menu')}</button>
+      <button class="lco-tab is-active" data-tab="home">常用</button>
+      <button class="lco-tab" data-tab="view">檢視</button>
+      <button class="lco-tab" data-tab="help">說明</button>
+      <div class="lco-timer" id="lco-timer" hidden>
+        <button id="lco-timer-toggle" data-action="toggleTimer">${icon('pause')}${icon('play')}<span id="lco-timer-text"></span></button>
+        <button data-action="resetTimer" title="重新計時" aria-label="重新計時">${icon('reset')}</button>
+      </div>
+    </div>
+    <div class="lco-ribbon is-active" data-panel="home">
       <button class="lco-primary" data-action="random" title="隨機開啟一封未讀郵件">${icon('new')}新郵件</button>
+      <span class="lco-sep"></span>
       <button data-action="daily" title="開啟今天的每日挑戰">${icon('flag')}每日挑戰</button>
       <span class="lco-sep"></span>
       <button data-action="reply">${icon('reply')}回覆</button>
@@ -82,25 +104,23 @@ globalThis.LCOUi = (() => {
       <span class="lco-sep"></span>
       <button data-action="prev">${icon('up')}上一封</button>
       <button data-action="next">${icon('down')}下一封</button>
-      <div class="lco-timer" id="lco-timer" hidden>
-        <button id="lco-timer-toggle" data-action="toggleTimer">${icon('pause')}${icon('play')}<span id="lco-timer-text"></span></button>
-        <button data-action="resetTimer" title="重新計時" aria-label="重新計時">${icon('reset')}</button>
-      </div>
+    </div>
+    <div class="lco-ribbon" data-panel="view">
+      <button data-action="toggleFolders">${icon('pane')}資料夾窗格</button>
+      <button data-action="toggleTheme">${icon('moon')}深色／淺色</button>
+    </div>
+    <div class="lco-ribbon lco-help" data-panel="help">
+      <span><kbd>Ctrl+Enter</kbd>傳送</span><span><kbd>Ctrl+'</kbd>測試</span><span><kbd>Ctrl+F</kbd>尋找</span>
+      <span><kbd>Ctrl+Space</kbd>建議</span><span><kbd>Esc</kbd>離開編輯器／清空畫面</span>
     </div>
     <div class="lco-main">
-      <nav class="lco-rail">
-        <button class="is-active" title="郵件">${icon('mail')}</button>
-        <button title="行事曆">${icon('calendar')}</button>
-        <button title="人員">${icon('people')}</button>
-        <button title="待辦事項">${icon('todo')}</button>
-      </nav>
       <nav class="lco-folders" id="lco-folders"></nav>
       <section class="lco-list">
         <div class="lco-list-head">
           <span id="lco-folder-title"></span><span id="lco-list-count"></span>
           <div class="lco-filter">
-            <button class="lco-filter-btn" id="lco-filter-btn" data-action="toggleFilter">
-              ${icon('filter')}<span>篩選</span><span class="lco-filter-badge" id="lco-filter-badge"></span>
+            <button class="lco-filter-btn" id="lco-filter-btn" data-action="toggleFilter" title="篩選與排序" aria-label="篩選與排序">
+              <span class="lco-filter-badge" id="lco-filter-badge"></span>${icon('filter')}
             </button>
             <div class="lco-filter-menu" id="lco-filter-menu"></div>
           </div>
@@ -115,8 +135,8 @@ globalThis.LCOUi = (() => {
     groups
       .map(
         (group) => `
-      <div class="lco-folder-group">${esc(group.title)}</div>
-      ${group.items
+      <button class="lco-folder-group" data-group="${esc(group.title)}" aria-expanded="${!group.collapsed}">${icon(group.collapsed ? 'right' : 'down')}${esc(group.title)}</button>
+      ${group.collapsed ? '' : group.items
         .map(
           (f) => `
         <button class="lco-folder ${f.key === activeKey ? 'is-active' : ''}" data-folder="${esc(f.key)}" title="${esc(f.name)}">
@@ -124,7 +144,7 @@ globalThis.LCOUi = (() => {
         </button>`,
         )
         .join('')}
-      ${group.more ? `<button class="lco-folder lco-folder-more" data-action="${group.more.action}">${esc(group.more.label)}</button>` : ''}`,
+      ${group.more && !group.collapsed ? `<button class="lco-folder lco-folder-more" data-action="${group.more.action}">${esc(group.more.label)}</button>` : ''}`,
       )
       .join('');
 
@@ -145,20 +165,17 @@ globalThis.LCOUi = (() => {
 
   const compose = (q, snippets, lang) => `
     <div class="lco-card lco-compose">
-      <div class="lco-compose-head">
-        <span>收件者：<b>LeetCode Judge</b></span>
-        <span>主旨：RE: ${esc(q.title)}</span>
+      <div class="lco-compose-bar">
+        <button class="lco-primary" data-action="submit" title="Ctrl+Enter">${icon('sent')}傳送</button>
+        <button class="lco-secondary" data-action="run" title="Ctrl+'">${icon('play')}測試</button>
         <select id="lco-lang" title="語言">
           ${snippets.map((s) => `<option value="${esc(s.langSlug)}" ${s.langSlug === lang ? 'selected' : ''}>${esc(s.lang)}</option>`).join('')}
         </select>
+        <button class="lco-ghost" data-action="discard" title="捨棄草稿" aria-label="捨棄草稿">${icon('trash')}</button>
       </div>
+      <div class="lco-field"><span class="lco-field-name">收件者</span><span class="lco-pill">${avatar('J', 'submit')}LeetCode Judge</span></div>
+      <div class="lco-field">RE: ${esc(q.title)}</div>
       <div id="lco-code" class="lco-code"></div>
-      <div class="lco-compose-foot">
-        <button class="lco-primary" data-action="submit">${icon('sent')}傳送</button>
-        <button class="lco-secondary" data-action="run">${icon('play')}測試</button>
-        <span class="lco-hint">Ctrl+Enter 傳送 · Ctrl+' 測試 · Ctrl+F 尋找</span>
-        <button class="lco-ghost" data-action="discard" title="捨棄草稿">${icon('trash')}</button>
-      </div>
     </div>`;
 
   const reading = (q, snippets, lang) => `
@@ -170,7 +187,14 @@ globalThis.LCOUi = (() => {
       <div class="lco-card-head">
         ${avatar('LC', 'leetcode')}
         <div><div class="lco-sender">LeetCode 題庫</div><div class="lco-to">收件者：我</div></div>
-        <div class="lco-card-meta">#${esc(q.questionFrontendId)} · ${esc(q.difficulty)}</div>
+        <div class="lco-card-side">
+          <div class="lco-card-actions">
+            <button data-action="reply" title="回覆" aria-label="回覆">${icon('reply')}</button>
+            <button data-action="run" title="測試" aria-label="測試">${icon('play')}</button>
+            <button data-action="submit" title="傳送" aria-label="傳送">${icon('sent')}</button>
+          </div>
+          <div class="lco-card-meta">#${esc(q.questionFrontendId)} · ${esc(q.difficulty)}</div>
+        </div>
       </div>
       <div class="lco-mail-body">${q.content ? sanitize(q.content) : '<p>這封郵件受到保護，需要 Premium 才能檢視。</p>'}</div>
     </div>
@@ -247,7 +271,6 @@ globalThis.LCOUi = (() => {
       ${radio('status', 'all', '全部')}${radio('status', 'unread', '未讀（未解）')}${radio('status', 'notac', '草稿（嘗試過）')}${radio('status', 'ac', '已回覆（已解）')}
       <div class="lco-filter-section">難度</div>
       ${['Easy', 'Medium', 'Hard'].map((d) => check('difficulty', d, d, f.difficulty.includes(d))).join('')}
-      <div class="lco-filter-section">其他</div>
       <div class="lco-filter-section">標籤${f.tags.length > 1 ? '（需全部符合）' : ''}</div>
       ${
         tags.length

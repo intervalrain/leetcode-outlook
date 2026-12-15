@@ -117,6 +117,7 @@
     filters: loadFilters(),
     tags: null, // { bySlug, names } once loaded
     tagCounts: [], // [[tagSlug, count]], most common first
+    collapsed: new Set(JSON.parse(localStorage.getItem('lco:collapsed') || '[]')), // folder group titles
     showAllTags: localStorage.getItem('lco:allTags') === '1',
     daily: null, // { date, slug }
   };
@@ -139,6 +140,7 @@
     timerToggle: $('#lco-timer-toggle'),
     timerText: $('#lco-timer-text'),
   };
+  root.classList.toggle('is-folders-hidden', localStorage.getItem('lco:foldersHidden') === '1');
   mounted = true;
   const timer = Timer.create(renderTimer);
 
@@ -160,6 +162,7 @@
         },
       });
     }
+    for (const g of groups) g.collapsed = state.collapsed.has(g.title);
     els.folders.innerHTML = ui.folders(groups, state.folder);
   }
 
@@ -327,6 +330,17 @@
     els.timerToggle.title = time.running ? '暫停計時' : '繼續計時';
   }
 
+  function showTab(name) {
+    root.querySelectorAll('.lco-tab').forEach((t) => t.classList.toggle('is-active', t.dataset.tab === name));
+    root.querySelectorAll('.lco-ribbon').forEach((r) => r.classList.toggle('is-active', r.dataset.panel === name));
+  }
+
+  function toggleGroup(title) {
+    if (!state.collapsed.delete(title)) state.collapsed.add(title);
+    localStorage.setItem('lco:collapsed', JSON.stringify([...state.collapsed]));
+    renderFolders();
+  }
+
   function applyFilters() {
     localStorage.setItem('lco:filters', JSON.stringify(state.filters));
     renderList();
@@ -376,6 +390,10 @@
       localStorage.setItem('lco:allTags', state.showAllTags ? '1' : '0');
       renderFolders();
     },
+    toggleFolders() {
+      const hidden = root.classList.toggle('is-folders-hidden');
+      localStorage.setItem('lco:foldersHidden', hidden ? '1' : '0');
+    },
     toggleTheme() {
       // An explicit choice from here; "跟隨系統" stays available in the toolbar popup.
       Settings.save({ theme: dark ? 'light' : 'dark' }); // onChange applies it, in every open tab
@@ -395,12 +413,16 @@
 
   root.addEventListener('click', (e) => {
     if (!e.target.closest('.lco-filter')) closeFilterMenu();
-    const target = e.target.closest('[data-folder], [data-slug], [data-action]');
+    const target = e.target.closest('[data-folder], [data-group], [data-tab], [data-slug], [data-action]');
     if (!target) return;
     if (target.dataset.folder) {
       state.folder = target.dataset.folder;
       renderFolders();
       renderList();
+    } else if (target.dataset.group) {
+      toggleGroup(target.dataset.group);
+    } else if (target.dataset.tab) {
+      showTab(target.dataset.tab);
     } else if (target.dataset.slug) {
       openProblem(target.dataset.slug);
     } else {
