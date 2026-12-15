@@ -14,6 +14,7 @@
 | 寫 code | 內嵌回覆視窗：CodeMirror 6 編輯器，VS Code 配色與快捷鍵，草稿自動存在 localStorage |
 | 篩選 / 排序 | 列表右上「篩選」：狀態、難度（可複選）、標籤（可複選，需全部符合）、隱藏 Premium；排序依編號、難度、通過率（正反向）或標題。會記住設定 |
 | 深色 / 淺色 | 頂列右側的太陽 / 月亮按鈕即時切換，不用重新整理 |
+| 解題計時 | 工具列右側的碼錶：打開題目自動開始，每題分開累計；可暫停、歸零。Accepted 時停止，用時寫在 Judge 回信裡 |
 | Run / Submit | 「測試」/「傳送」，Judge 結果以回信出現在對話串 |
 
 ## 安裝
@@ -62,6 +63,7 @@ src/settings.js  設定預設值與讀寫（content script 與 popup 共用，�
 src/boot.js      document_start 同步執行：讀 localStorage 快取，在 <html> 加 class，避免原頁面閃現
 src/api.js       LeetCode 自家端點：/api/problems/all/、/graphql/（題目、標籤、每日挑戰）、interpret_solution、submit、check 輪詢
 src/ui.js        純函式渲染（資料 → HTML 字串），題目內容會先 sanitize
+src/timer.js     每題碼錶（localStorage），不碰 DOM
 src/content.js   狀態、事件委派、路由（replaceState）、分頁偽裝
 src/outlook.css  樣式；隱藏原頁面的規則掛在 html.lco-on 底下
 ```
@@ -70,6 +72,7 @@ src/outlook.css  樣式；隱藏原頁面的規則掛在 html.lco-on 底下
 
 ## 已知限制
 
+- 計時：換題、關分頁、老闆鍵、電腦睡眠時不計；切到其他分頁仍會繼續計（查資料也算解題時間）。同一題同時開在兩個分頁時，以最後寫入的為準。
 - 編輯器用 CodeMirror 6 而不是 Monaco：體積約 1 MB（Monaco 4 MB 起跳且需要 Web Worker），快捷鍵與配色對齊 VS Code，但沒有 IntelliSense 型別推論，補全只有關鍵字與文件內出現的字。
 - 標籤：題目列表 API 不含標籤，改從 GraphQL 題目清單抓。伺服器每頁上限 100 題，第一次要約 45 個請求（幾秒），之後快取在 localStorage 7 天；抓到前列表照常可用。
 - LeetCode 若更改內部 API，`api.js` 需要跟著調整；UI 不依賴 LeetCode 的 DOM 結構。

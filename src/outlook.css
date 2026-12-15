@@ -82,6 +82,12 @@ html.lco-dark #lco-root {
 }
 #lco-root .lco-primary:hover { background: var(--accent-hover); }
 .lco-sep { width: 1px; height: 20px; margin: 0 6px; background: var(--line); flex: none; }
+.lco-timer { display: flex; align-items: center; margin-left: auto; padding-left: 8px; }
+.lco-timer[hidden] { display: none; }
+#lco-timer-text { min-width: 40px; font-variant-numeric: tabular-nums; text-align: right; }
+.lco-timer.is-paused { color: var(--subtle); }
+.lco-timer.is-paused .lco-icon:first-child:not(:only-child),
+.lco-timer:not(.is-paused) .lco-icon:nth-child(2) { display: none; }
 #lco-root.is-busy [data-action='run'],
 #lco-root.is-busy [data-action='submit'] { opacity: .45; pointer-events: none; }
 

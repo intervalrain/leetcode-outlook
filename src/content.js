@@ -2,7 +2,7 @@
 
 // Wires settings, state and events together. Rendering lives in ui.js, network in api.js.
 (async () => {
-  const { LCOSettings: Settings, LCOApi: api, LCOUi: ui } = globalThis;
+  const { LCOSettings: Settings, LCOApi: api, LCOUi: ui, LCOTimer: Timer } = globalThis;
   if (!Settings.isActivePath()) return;
 
   const html = document.documentElement;
@@ -135,8 +135,12 @@
     filterBadge: $('#lco-filter-badge'),
     filterMenu: $('#lco-filter-menu'),
     themeBtn: $('#lco-theme-btn'),
+    timer: $('#lco-timer'),
+    timerToggle: $('#lco-timer-toggle'),
+    timerText: $('#lco-timer-text'),
   };
   mounted = true;
+  const timer = Timer.create(renderTimer);
 
   // ---------- List ----------
   function renderFolders() {
@@ -242,6 +246,7 @@
     // replaceState, not pushState: a popstate would wake up LeetCode's own router underneath.
     history.replaceState(history.state, '', `/problems/${slug}/`);
     markSelected();
+    timer.close();
     state.editor?.destroy();
     state.editor = null;
     els.read.innerHTML = ui.loading();
@@ -250,6 +255,7 @@
       if (state.slug !== slug) return; // user moved on while loading
       state.question = question;
       renderReading();
+      if (state.editor) timer.open(slug); // nothing to solve in a locked premium question
     } catch (err) {
       if (state.slug === slug) els.read.innerHTML = ui.errorState(err.message);
     }
@@ -270,6 +276,7 @@
     const code = state.editor?.getValue();
     if (!question || code == null || state.busy) return;
 
+    const spent = timer.elapsed(); // before judging, so the queue doesn't count
     state.busy = true;
     root.classList.add('is-busy');
     const thread = $('#lco-thread');
@@ -280,8 +287,10 @@
     const show = (markup) => card.isConnected && (card.outerHTML = markup);
     try {
       const result = await api.judge(kind, question, state.lang, code);
-      show(ui.resultCard(kind, result));
-      if (kind === 'submit') updateStatus(question.titleSlug, result.status_msg === 'Accepted' ? 'ac' : 'notac');
+      const solved = kind === 'submit' && result.status_msg === 'Accepted';
+      if (solved) timer.finish(question.titleSlug, spent);
+      show(ui.resultCard(kind, result, solved ? spent : null));
+      if (kind === 'submit') updateStatus(question.titleSlug, solved ? 'ac' : 'notac');
     } catch (err) {
       show(ui.errorCard(err.message));
     } finally {
@@ -307,6 +316,15 @@
   function renderThemeButton() {
     els.themeBtn.innerHTML = ui.themeIcon(dark);
     els.themeBtn.title = dark ? '切換為淺色模式' : '切換為深色模式';
+  }
+
+  // Runs every second: update in place, since replacing the button mid-click would swallow the click.
+  function renderTimer(time) {
+    els.timer.hidden = !time;
+    if (!time) return;
+    els.timerText.textContent = ui.duration(time.ms);
+    els.timer.classList.toggle('is-paused', !time.running);
+    els.timerToggle.title = time.running ? '暫停計時' : '繼續計時';
   }
 
   function applyFilters() {
@@ -361,6 +379,10 @@
     toggleTheme() {
       // An explicit choice from here; "跟隨系統" stays available in the toolbar popup.
       Settings.save({ theme: dark ? 'light' : 'dark' }); // onChange applies it, in every open tab
+    },
+    toggleTimer: () => timer.toggle(),
+    resetTimer() {
+      if (confirm('要把這一題的計時歸零，重新開始嗎？')) timer.reset();
     },
     prev: () => step(-1),
     next: () => step(1),
@@ -443,7 +465,7 @@
           active.blur(); // first Esc leaves the editor, second one hides
           return;
         }
-        html.classList.toggle('lco-boss');
+        timer.setAway(html.classList.toggle('lco-boss'));
       },
       true,
     );

@@ -16,6 +16,8 @@ globalThis.LCOUi = (() => {
     search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
     reply: '<path d="M10 7 4 12l6 5"/><path d="M4 12h10a6 6 0 0 1 6 6v1"/>',
     play: '<path d="M7 5v14l12-7z"/>',
+    pause: '<path d="M8 5v14M16 5v14"/>',
+    reset: '<path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5"/><path d="M4 4v4.5h4.5"/>',
     trash: '<path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13"/>',
     up: '<path d="m6 15 6-6 6 6"/>',
     down: '<path d="m6 9 6 6 6-6"/>',
@@ -38,6 +40,14 @@ globalThis.LCOUi = (() => {
     title.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   const avatar = (text, seed = text) => `<span class="lco-avatar" style="--hue:${hue(seed)}">${esc(text)}</span>`;
   const now = () => new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+  // 754000 -> "12:34", from one hour on "1:02:03"
+  function duration(ms) {
+    const total = Math.floor(ms / 1000);
+    const pad = (n) => String(n).padStart(2, '0');
+    const hours = Math.floor(total / 3600);
+    const rest = `${pad(Math.floor(total / 60) % 60)}:${pad(total % 60)}`;
+    return hours ? `${hours}:${rest}` : rest;
+  }
   const STATUS_TEXT = { ac: '已回覆', notac: '草稿' };
 
   // Problem statements come from LeetCode itself, but strip anything executable anyway.
@@ -72,6 +82,10 @@ globalThis.LCOUi = (() => {
       <span class="lco-sep"></span>
       <button data-action="prev">${icon('up')}上一封</button>
       <button data-action="next">${icon('down')}下一封</button>
+      <div class="lco-timer" id="lco-timer" hidden>
+        <button id="lco-timer-toggle" data-action="toggleTimer">${icon('pause')}${icon('play')}<span id="lco-timer-text"></span></button>
+        <button data-action="resetTimer" title="重新計時" aria-label="重新計時">${icon('reset')}</button>
+      </div>
     </div>
     <div class="lco-main">
       <nav class="lco-rail">
@@ -175,7 +189,8 @@ globalThis.LCOUi = (() => {
       <div class="lco-result-status">${kind === 'run' ? '測試中…' : '評測中…'}</div>
     </div>`;
 
-  function resultCard(kind, r) {
+  // solveMs: time spent on the problem, given only when this submission solved it.
+  function resultCard(kind, r, solveMs = null) {
     const verdict = r.status_msg ?? 'Unknown';
     const ok = verdict === 'Accepted' && r.correct_answer !== false;
     const summary = kind === 'run' && verdict === 'Accepted' ? (r.correct_answer ? '輸出與預期相符' : '輸出與預期不符') : verdict;
@@ -183,6 +198,7 @@ globalThis.LCOUi = (() => {
     const joinLines = (v) => (Array.isArray(v) ? v.filter((x) => x !== '').join('\n') : v);
 
     const facts = [
+      ['解題時間', solveMs != null && duration(solveMs)],
       ['執行時間', r.status_runtime && r.status_runtime + beats(r.runtime_percentile)],
       ['記憶體', r.status_memory && r.status_memory + beats(r.memory_percentile)],
       ['通過測資', r.total_correct != null && r.total_testcases && `${r.total_correct} / ${r.total_testcases}`],
@@ -253,5 +269,5 @@ globalThis.LCOUi = (() => {
       <div class="lco-filter-foot"><button class="lco-secondary" data-action="clearFilters">清除篩選</button></div>`;
   }
 
-  return { shell, folders, filterMenu, themeIcon, row, reading, pendingCard, resultCard, errorCard, empty, emptyList, errorState, loading };
+  return { shell, duration, folders, filterMenu, themeIcon, row, reading, pendingCard, resultCard, errorCard, empty, emptyList, errorState, loading };
 })();

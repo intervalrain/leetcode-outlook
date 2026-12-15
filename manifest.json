@@ -18,7 +18,7 @@
     {
       "matches": ["https://leetcode.com/*", "https://leetcode.cn/*"],
       "run_at": "document_idle",
-      "js": ["src/vendor/editor.bundle.js", "src/api.js", "src/ui.js", "src/content.js"]
+      "js": ["src/vendor/editor.bundle.js", "src/api.js", "src/ui.js", "src/timer.js", "src/content.js"]
     }
   ]
 }
