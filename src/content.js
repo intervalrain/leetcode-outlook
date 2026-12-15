@@ -270,6 +270,18 @@
     $('#lco-cases-error').textContent = '';
   }
 
+  // Appends a case unless it is already there. Every case of a problem has the same number of lines.
+  function withCase(cases, added) {
+    const lines = (text) => text.trimEnd().split('\n').map((line) => line.trimEnd());
+    const wanted = lines(added);
+    if (!cases.trim()) return wanted.join('\n');
+    const present = lines(cases);
+    for (let i = 0; i < present.length; i += wanted.length) {
+      if (wanted.every((line, j) => line === present[i + j])) return cases;
+    }
+    return `${cases.trimEnd()}\n${wanted.join('\n')}`;
+  }
+
   function showCases() {
     const input = $('#lco-cases');
     if (input) input.value = loadCases(); // none in a locked premium question
@@ -480,6 +492,12 @@
     restoreCases() {
       $('#lco-cases').value = exampleCases();
       saveCases(exampleCases());
+    },
+    addCase(button) {
+      const input = $('#lco-cases');
+      const cases = withCase(input.value, button.dataset.case);
+      if (cases !== input.value) saveCases((input.value = cases));
+      button.querySelector('span').textContent = t('caseAdded');
     },
     discard() {
       if (!state.editor || !confirm(t('confirmDiscard'))) return;
