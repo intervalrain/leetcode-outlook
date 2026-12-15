@@ -13,8 +13,9 @@ import {
   StreamLanguage,
 } from '@codemirror/language';
 import {
-  autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap, completeAnyWord,
+  autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap, completeAnyWord, closeCompletion,
 } from '@codemirror/autocomplete';
+import { vim, Vim, getCM } from '@replit/codemirror-vim';
 import { searchKeymap, highlightSelectionMatches } from '@codemirror/search';
 import { tags as t } from '@lezer/highlight';
 
@@ -109,8 +110,22 @@ function vscodeTheme(dark) {
 // Marks programmatic edits so they don't get saved as drafts.
 const External = Annotation.define();
 
-function create(parent, { doc = '', lang, dark = false, onChange, onSubmit, onRun } = {}) {
+// ":q" is global to the Vim extension, so it looks up the handler of the editor it was typed in.
+const quitHandlers = new WeakMap();
+// Deferred: closing the command line hands the focus back to the editor first.
+Vim.defineEx('quit', 'q', (cm) => setTimeout(() => quitHandlers.get(cm.cm6)?.()));
+
+// Off: no pop-ups while typing, but Ctrl+Space still asks for suggestions.
+const completion = (auto) => autocompletion({ activateOnTyping: auto });
+const vimMode = (on) => (on ? vim({ status: true }) : []);
+
+function create(
+  parent,
+  { doc = '', lang, dark = false, autoComplete = true, vim: vimOn = false, onChange, onSubmit, onRun, onQuit } = {},
+) {
   const language = new Compartment();
+  const completing = new Compartment();
+  const vimming = new Compartment();
   const run = (fn) => () => (fn?.(), true);
 
   const view = new EditorView({
@@ -122,7 +137,10 @@ function create(parent, { doc = '', lang, dark = false, onChange, onSubmit, onRu
         Prec.highest(keymap.of([
           { key: 'Mod-Enter', run: run(onSubmit) },
           { key: "Mod-'", run: run(onRun) },
+          // One Esc both closes the suggestions and reaches Vim, instead of needing two.
+          { key: 'Escape', run: (v) => (getCM(v) && closeCompletion(v), false) },
         ])),
+        vimming.of(vimMode(vimOn)), // before the other keymaps, so Vim sees the keys first
         lineNumbers(),
         highlightActiveLineGutter(),
         foldGutter({ openText: '⌄', closedText: '›' }),
@@ -139,7 +157,7 @@ function create(parent, { doc = '', lang, dark = false, onChange, onSubmit, onRu
         EditorState.tabSize.of(4),
         bracketMatching(),
         closeBrackets(),
-        autocompletion({ activateOnTyping: true }),
+        completing.of(completion(autoComplete)),
         EditorState.languageData.of(() => [{ autocomplete: completeAnyWord }]), // word-based suggestions everywhere
         highlightActiveLine(),
         highlightSelectionMatches(),
@@ -162,12 +180,15 @@ function create(parent, { doc = '', lang, dark = false, onChange, onSubmit, onRu
       ],
     }),
   });
+  quitHandlers.set(view, onQuit);
 
   return {
     getValue: () => view.state.doc.toString(),
     setValue: (text) =>
       view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text }, annotations: External.of(true) }),
     setLanguage: (slug) => view.dispatch({ effects: language.reconfigure(languageFor(slug)) }),
+    setAutoComplete: (on) => view.dispatch({ effects: completing.reconfigure(completion(on)) }),
+    setVim: (on) => view.dispatch({ effects: vimming.reconfigure(vimMode(on)) }),
     focus: () => view.focus(),
     destroy: () => view.destroy(),
   };

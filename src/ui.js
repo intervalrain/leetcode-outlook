@@ -27,6 +27,9 @@ globalThis.LCOUi = (() => {
     filter: '<path d="M4 7h16M7 12h10M10 17h4"/>',
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
     pane: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14"/>',
+    suggest: '<path d="M4 6h16M4 11h9M4 16h6"/><path d="m17 12 1.2 2.8L21 16l-2.8 1.2L17 20l-1.2-2.8L13 16l2.8-1.2z"/>',
+    keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/>',
+    attach: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
     settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     flag: '<path d="M5 21V4"/><path d="M5 4h12l-2.5 4.5L17 13H5"/>',
     tag: '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
@@ -108,10 +111,13 @@ globalThis.LCOUi = (() => {
     <div class="lco-ribbon" data-panel="view">
       <button data-action="toggleFolders">${icon('pane')}資料夾窗格</button>
       <button data-action="toggleTheme">${icon('moon')}深色／淺色</button>
+      <span class="lco-sep"></span>
+      <button data-action="toggleAutoComplete" data-setting="autoComplete" title="打字時自動跳出建議（關閉後仍可按 Ctrl+Space，Mac 也可按 Option+I）">${icon('suggest')}自動補全</button>
+      <button data-action="toggleVim" data-setting="vimMode" title="編輯器使用 Vim 按鍵">${icon('keyboard')}Vim 模式</button>
     </div>
     <div class="lco-ribbon lco-help" data-panel="help">
       <span><kbd>Ctrl+Enter</kbd>傳送</span><span><kbd>Ctrl+'</kbd>測試</span><span><kbd>Ctrl+F</kbd>尋找</span>
-      <span><kbd>Ctrl+Space</kbd>建議</span><span><kbd>Esc</kbd>離開編輯器／清空畫面</span>
+      <span><kbd>Ctrl+Space</kbd>建議</span><span><kbd>Esc</kbd>離開編輯器／清空畫面</span><span><kbd>:q</kbd>清空畫面（Vim）</span>
     </div>
     <div class="lco-main">
       <nav class="lco-folders" id="lco-folders"></nav>

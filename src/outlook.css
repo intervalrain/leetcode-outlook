@@ -95,6 +95,7 @@ html.lco-dark .lco-avatar { background: hsl(var(--hue, 210) 45% 24%); color: hsl
 .lco-ribbon [data-action='reply'] .lco-icon, .lco-card-actions [data-action='reply'] .lco-icon { color: var(--purple); }
 .lco-ribbon [data-action='run'] .lco-icon { color: var(--ok); }
 .lco-ribbon [data-action='submit'] .lco-icon, .lco-ribbon [data-action='toggleFolders'] .lco-icon { color: var(--accent); }
+#lco-root .lco-ribbon [aria-pressed='true'] { background: var(--selected); font-weight: 600; }
 .lco-help { height: 40px; gap: 20px; color: var(--muted); font-size: 13px; white-space: nowrap; }
 .lco-help kbd { margin-right: 6px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--code-bg); font: 12px var(--mono); }
 .lco-ribbon button { height: 32px; padding: 0 10px; border-radius: 4px; }

@@ -7,6 +7,8 @@ globalThis.LCOSettings = (() => {
     theme: 'auto', // 'auto' | 'light' | 'dark'
     tabDisguise: true,
     bossKey: true,
+    autoComplete: true, // suggestions while typing; Ctrl+Space works either way
+    vimMode: false,
   });
   const store = chrome.storage.local;
 

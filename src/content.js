@@ -17,12 +17,24 @@
   writeBootCache();
   html.classList.toggle('lco-on', settings.enabled);
   html.classList.toggle('lco-dark', dark);
-  // A theme change applies live; anything else reloads the tab (KISS).
+  // These settings apply live; anything else reloads the tab (KISS).
+  const LIVE = {
+    theme: () => applyTheme(),
+    autoComplete() {
+      state.editor?.setAutoComplete(settings.autoComplete);
+      renderToggles();
+    },
+    vimMode() {
+      state.editor?.setVim(settings.vimMode);
+      renderToggles();
+    },
+  };
   Settings.onChange((changes) => {
-    if (Object.keys(changes).some((k) => k !== 'theme')) return location.reload();
-    settings.theme = changes.theme.newValue;
-    if (mounted) applyTheme();
-    else location.reload();
+    if (!mounted || Object.keys(changes).some((k) => !LIVE[k])) return location.reload();
+    for (const [key, { newValue }] of Object.entries(changes)) {
+      settings[key] = newValue;
+      LIVE[key]();
+    }
   });
   if (!settings.enabled) return;
   systemDark.addEventListener('change', () => mounted && settings.theme === 'auto' && applyTheme());
@@ -238,6 +250,9 @@
       doc: loadCode(),
       lang: state.lang,
       dark,
+      autoComplete: settings.autoComplete,
+      vim: settings.vimMode,
+      onQuit: () => settings.bossKey && toggleBoss(),
       onChange: (code) => localStorage.setItem(draftKey(), code),
       onSubmit: () => judge('submit'),
       onRun: () => judge('run'),
@@ -330,6 +345,15 @@
     els.timerToggle.title = time.running ? '暫停計時' : '繼續計時';
   }
 
+  function renderToggles() {
+    root.querySelectorAll('[data-setting]').forEach((b) => b.setAttribute('aria-pressed', settings[b.dataset.setting]));
+  }
+
+  function toggleBoss() {
+    document.activeElement?.blur(); // nothing typed while hidden may end up in the draft
+    timer.setAway(html.classList.toggle('lco-boss'));
+  }
+
   function showTab(name) {
     root.querySelectorAll('.lco-tab').forEach((t) => t.classList.toggle('is-active', t.dataset.tab === name));
     root.querySelectorAll('.lco-ribbon').forEach((r) => r.classList.toggle('is-active', r.dataset.panel === name));
@@ -394,6 +418,8 @@
       const hidden = root.classList.toggle('is-folders-hidden');
       localStorage.setItem('lco:foldersHidden', hidden ? '1' : '0');
     },
+    toggleAutoComplete: () => Settings.save({ autoComplete: !settings.autoComplete }),
+    toggleVim: () => Settings.save({ vimMode: !settings.vimMode }),
     toggleTheme() {
       // An explicit choice from here; "跟隨系統" stays available in the toolbar popup.
       Settings.save({ theme: dark ? 'light' : 'dark' }); // onChange applies it, in every open tab
@@ -479,15 +505,18 @@
       'keydown',
       (e) => {
         if (e.key !== 'Escape') return;
+        if (html.classList.contains('lco-boss')) return toggleBoss(); // hidden: Esc always brings it back
         if (closeFilterMenu()) return;
         const active = document.activeElement;
+        // In Vim, Esc always belongs to the editor; ":q" is the boss key there.
+        if (settings.vimMode && active?.closest?.('.cm-editor')) return;
         // Let the editor close its own search panel / suggestion list first, like VS Code.
         if (active?.closest?.('.cm-editor')?.querySelector('.cm-panels, .cm-tooltip-autocomplete')) return;
         if (active && root.contains(active) && (active.isContentEditable || /^(INPUT|SELECT)$/.test(active.tagName))) {
           active.blur(); // first Esc leaves the editor, second one hides
           return;
         }
-        timer.setAway(html.classList.toggle('lco-boss'));
+        toggleBoss();
       },
       true,
     );
@@ -495,6 +524,7 @@
 
   // ---------- Boot ----------
   renderThemeButton();
+  renderToggles();
   renderFolders();
   els.title.textContent = '收件匣';
   els.rows.innerHTML = `<li class="lco-list-state">${ui.loading()}</li>`;
