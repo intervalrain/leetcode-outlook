@@ -166,3 +166,88 @@ test('a locked problem has no input and does not fail', async () => {
   assert.equal($(INPUT), null);
   assert.match($('#lco-read').textContent, /Premium/);
 });
+
+// ---------- Add the case that failed a submission ----------
+const ADD = '[data-action="addCase"]';
+
+// Opens Two Sum and submits; LeetCode answers with `result`.
+async function submitted(result, cases) {
+  const runs = [];
+  const page = await open({
+    api: {
+      getQuestion: async (slug) => sampleQuestion(slug, { exampleTestcases: EXAMPLES[slug] }),
+      judge: async (kind, question, lang, code, input) => (kind === 'run' ? (runs.push(input), { status_msg: 'Accepted', correct_answer: true }) : result),
+    },
+  });
+  if (cases !== undefined) page.type(INPUT, cases);
+  await page.click(SUBMIT);
+  return { ...page, runs };
+}
+
+const wrong = (last_testcase, fields) => ({ status_msg: 'Wrong Answer', last_testcase, code_output: '[]', expected_output: '[0,1]', ...fields });
+
+test('a failing case is added after the existing ones, used by run and remembered', async () => {
+  const { click, runs, storage } = await submitted(wrong('[3,3]\n6'));
+  await click(ADD);
+  await click(RUN);
+  assert.deepEqual(runs, ['[2,7]\n9\n[3,3]\n6']);
+  assert.equal((await open({ storage })).input(), '[2,7]\n9\n[3,3]\n6');
+});
+
+test('adding a case marks the attachment "Edited", unless it was there already', async () => {
+  const mark = ({ $ }) => $('#lco-cases-mark').textContent;
+  const added = await submitted(wrong('[3,3]\n6'));
+  assert.match(added.$(ADD).title, /test cases that Run uses/);
+  assert.equal(mark(added), 'Examples');
+  await added.click(ADD);
+  assert.equal(mark(added), 'Edited');
+
+  const example = await submitted(wrong(EXAMPLES['two-sum']));
+  await example.click(ADD);
+  assert.equal(mark(example), 'Examples');
+});
+
+test('a case that is already there is not added again', async () => {
+  const { click, input } = await submitted(wrong('[3,3]\n6'));
+  await click(ADD);
+  await click(ADD);
+  assert.equal(input(), '[2,7]\n9\n[3,3]\n6');
+
+  const example = await submitted(wrong('[2,7]\n9\n'), '[2,7] \n9\n');
+  await example.click(ADD);
+  assert.equal(example.input(), '[2,7] \n9\n', 'the input is left as it was');
+});
+
+test('only a whole case counts as already there', async () => {
+  // "9" and "[4]" are both present, but as the end of one case and the start of the next.
+  const { click, input } = await submitted(wrong('9\n[4]'), '[2,7]\n9\n[4]\n5');
+  await click(ADD);
+  assert.equal(input(), '[2,7]\n9\n[4]\n5\n9\n[4]');
+});
+
+test('a case added to an empty input is the only one', async () => {
+  const { click, input } = await submitted(wrong('[3,3]\n6'), ' \n');
+  await click(ADD);
+  assert.equal(input(), '[3,3]\n6');
+});
+
+test('a case with quotes and markup arrives unchanged', async () => {
+  const text = '"a\\"<b>&amp;\'"';
+  const { click, input } = await submitted(wrong(text), '');
+  await click(ADD);
+  assert.equal(input(), text);
+});
+
+test('the action is shown only when a submission failed on a case', async () => {
+  const shown = async (result) => (await submitted(result)).$(ADD) !== null;
+  for (const status_msg of ['Wrong Answer', 'Runtime Error', 'Time Limit Exceeded']) assert.equal(await shown(wrong('1\n2', { status_msg })), true, status_msg);
+  assert.equal(await shown({ status_msg: 'Compile Error', compile_error: 'x', last_testcase: '1\n2' }), false);
+  assert.equal(await shown(wrong('')), false);
+  assert.equal(await shown(wrong(undefined)), false);
+  assert.equal(await shown({ status_msg: 'Accepted', last_testcase: '1\n2' }), false);
+
+  const { click, $ } = await open({ api: { judge: async () => wrong('1\n2', { correct_answer: false }) } });
+  await click(RUN);
+  assert.ok($('#lco-thread .lco-result'));
+  assert.equal($(ADD), null, 'a run is not a submission');
+});

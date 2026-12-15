@@ -272,11 +272,14 @@ globalThis.LCOUi = (() => {
       .map(([k, v]) => [k, joinLines(v)])
       .filter(([, v]) => v);
 
+    const failedCase = kind === 'submit' && !ok && !(r.full_compile_error || r.compile_error) && r.last_testcase;
+
     return `
       <div class="lco-card lco-result">${judgeHead(kind)}
         <div class="lco-result-status ${ok ? 'is-ok' : 'is-bad'}">${esc(summary)}</div>
         ${facts.length ? `<dl class="lco-kv">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
         ${blocks.map(([k, v]) => `<div class="lco-label">${k}</div><pre class="lco-pre">${esc(v)}</pre>`).join('')}
+        ${failedCase ? `<button class="lco-secondary lco-add-case" data-action="addCase" title="${t('addCaseTitle')}" data-case="${esc(failedCase)}">${icon('new')}<span>${t('addCase')}</span></button>` : ''}
       </div>`;
   }
 
