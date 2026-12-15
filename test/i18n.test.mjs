@@ -117,7 +117,7 @@ const FOLDERS = {
 
 for (const language of ['en', 'zh']) {
   test(`every button and folder explains what it does on LeetCode (${language})`, async () => {
-    const { window, $ } = await inbox({ language });
+    const { window, $ } = await inbox({ language, api: chineseLeetCode });
     const all = (selector) => [...window.document.querySelectorAll(selector)];
     const buttons = all('.lco-ribbon button, .lco-compose button, .lco-card-actions button, .lco-rail button, .lco-timer button, .lco-top-btn:not([data-tab])');
     assert.ok(buttons.length >= 20);

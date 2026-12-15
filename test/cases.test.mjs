@@ -61,6 +61,7 @@ test('running with empty input shows a message and sends nothing', async () => {
     await click(RUN);
     assert.deepEqual(judged, []);
     assert.match(error(), /no test cases/);
+    assert.equal($('#lco-cases-body').hidden, false, 'the message must be visible');
     assert.equal($('#lco-thread').children.length, 0);
 
     type(INPUT, '[1]\n1');
@@ -92,6 +93,72 @@ test('the shortcuts work in the input, and Esc leaves it before the boss key', a
   press({ key: 'Escape' });
   assert.equal(window.document.activeElement, window.document.body);
   assert.equal(boss(), false);
+});
+
+// ---------- The attachment ----------
+const ATTACHMENT = '#lco-cases-attach';
+const isOpen = ({ $ }) => !$('#lco-cases-body').hidden && $(ATTACHMENT).getAttribute('aria-expanded') === 'true';
+
+test('the test cases are a closed attachment between the subject and the editor', async () => {
+  const page = await open();
+  const order = [...page.$('.lco-compose').children];
+  const at = (selector) => order.indexOf(page.$(selector));
+  const subject = order.findIndex((el) => el.textContent.startsWith('RE:'));
+  assert.ok(subject < at(ATTACHMENT) && at(ATTACHMENT) < at('#lco-cases-body') && at('#lco-cases-body') < at('#lco-code'));
+  assert.equal(page.$(ATTACHMENT).tagName, 'BUTTON'); // so Tab, Enter and Space work
+  assert.equal(isOpen(page), false);
+  await page.click(ATTACHMENT);
+  assert.equal(isOpen(page), true);
+  await page.click(ATTACHMENT);
+  assert.equal(isOpen(page), false);
+});
+
+test('the format is explained in both languages', async () => {
+  const note = async (language) => (await open({ language })).$('#lco-cases-note').textContent;
+  assert.match(await note('en'), /One argument per line.*further cases directly below/);
+  assert.match(await note('zh'), /每行一個參數.*接在下面/);
+});
+
+test('the attachment is marked "Edited" only while it differs from the examples', async () => {
+  const { type, click, $, storage } = await open();
+  const mark = () => $('#lco-cases-mark').textContent;
+  assert.equal(mark(), 'Examples');
+  type(INPUT, '[3,3]\n6');
+  assert.equal(mark(), 'Edited');
+  assert.equal((await open({ storage })).$('#lco-cases-mark').textContent, 'Edited');
+  type(INPUT, EXAMPLES['two-sum']);
+  assert.equal(mark(), 'Examples');
+  type(INPUT, '');
+  assert.equal(mark(), 'Edited');
+  await click('[data-action="restoreCases"]');
+  assert.equal(mark(), 'Examples');
+});
+
+// How LeetCode reports bad input: after running, or by refusing the request.
+const REJECTIONS = {
+  'as a result': async () => ({ status_msg: 'Runtime Error', invalid_testcase: true, full_runtime_error: '2 is not valid value for type integer[]' }),
+  'by refusing': async () => {
+    throw Object.assign(new Error('2 is not valid value for type integer[]'), { refused: true });
+  },
+};
+for (const [how, judge] of Object.entries(REJECTIONS)) {
+  test(`input that LeetCode rejects ${how} is kept, with the error shown and the attachment open`, async () => {
+    const page = await open({ api: { judge } });
+    page.type(INPUT, '2');
+    await page.click(RUN);
+    assert.match(page.$('#lco-thread').textContent, /2 is not valid value for type integer\[\]/);
+    assert.equal(page.input(), '2');
+    assert.equal(isOpen(page), true);
+  });
+}
+
+test('other failures leave the attachment closed', async () => {
+  const runtime = await open({ api: { judge: async () => ({ status_msg: 'Runtime Error', full_runtime_error: 'x' }) } });
+  await runtime.click(RUN);
+  assert.equal(isOpen(runtime), false);
+  const offline = await open({ api: { judge: async () => { throw new Error('HTTP 500'); } } });
+  await offline.click(RUN);
+  assert.equal(isOpen(offline), false);
 });
 
 test('a locked problem has no input and does not fail', async () => {
