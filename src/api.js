@@ -108,7 +108,7 @@ globalThis.LCOApi = (() => {
     userStatus { isSignedIn }
     list: questionSubmissionList(questionSlug: $slug, offset: $offset, limit: $limit, lastKey: $lastKey) {
       lastKey hasNext
-      submissions { id statusDisplay langName runtime memory timestamp }
+      submissions { id statusDisplay lang langName runtime memory timestamp }
     }
   }`;
 

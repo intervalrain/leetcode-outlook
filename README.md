@@ -37,7 +37,7 @@ Dark theme and Vim mode:
 | Solve timer | The stopwatch at the right of the tabs. It starts when you open a problem, and each problem has its own time. You can pause or reset it. It stops on Accepted, and the judge's reply shows your time |
 | Original look | A floating button, like AssistiveTouch on an iPhone, switches between Outlook and the original LeetCode. Drag it anywhere: it snaps to the left or right edge and stays there |
 | Custom test cases | The "Test cases.txt" attachment between the subject and the editor. It starts with the problem's examples. Edit them freely and "Run" uses them; the attachment is then marked "Edited". They are remembered per problem, and "Restore examples" brings the originals back. When a submission fails, "Add to test cases" in the judge's reply adds the failing case |
-| Past submissions | "Show earlier messages" above the editor. It loads only when opened, and lists your submissions from old to new. Open one to see its code. It loads 20 at a time, and older ones on request |
+| Past submissions | "Show earlier messages" above the editor. It loads only when opened, and lists your submissions from old to new. Open one to see its code, or to load that code into the editor and continue from it. It loads 20 at a time, and older ones on request |
 | Run / Submit | "Run" / "Send". The result arrives as a reply in the thread |
 
 ## Install

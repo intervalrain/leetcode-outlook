@@ -9,8 +9,9 @@ export const sampleQuestion = (titleSlug, fields) => ({
   exampleTestcases: '[2,7]\n9', codeSnippets: [{ lang: 'C++', langSlug: 'cpp', code: '' }], ...fields,
 });
 
+// confirms: the answer to every confirmation. editor.doc and editor.lang: what the fake editor shows.
 // api: replaces functions of the fake LCOApi. storage: pass the same one again to imitate a page reload.
-export async function inbox({ slug = 'two-sum', browser = 'en-US', language = 'auto', storage = fakeStorage(), api = {} } = {}) {
+export async function inbox({ slug = 'two-sum', browser = 'en-US', language = 'auto', storage = fakeStorage(), api = {}, confirms = false } = {}) {
   const { window } = new JSDOM('<!doctype html><html><head></head><body></body></html>', { url: `https://leetcode.com/problems/${slug}/` });
   window.HTMLElement.prototype.scrollIntoView = () => {};
   const problem = (id, name, title) => ({ id, slug: name, title, difficulty: 'Easy', paid: true, status: null, acRate: 0.5 });
@@ -20,10 +21,10 @@ export async function inbox({ slug = 'two-sum', browser = 'en-US', language = 'a
     window, document: window.document, history: window.history, MutationObserver: window.MutationObserver, CSS: { escape: String },
     DOMParser: window.DOMParser, localStorage: storage, setTimeout, clearTimeout, setInterval: () => 1, clearInterval() {}, innerWidth: 1280, innerHeight: 800,
     navigator: { language: browser }, location: { pathname: `/problems/${slug}/`, reload() {} },
-    confirm: (question) => void asked.push(question),
+    confirm: (question) => (asked.push(question), confirms),
     matchMedia: () => ({ matches: false, addEventListener() {} }),
     chrome: { storage: { local: { get: async (defaults) => ({ ...defaults, language }), set: async () => {} }, onChanged: { addListener() {} } } },
-    LCOEditor: { create: (_, options) => ((editor = options), { destroy() {}, getValue: () => 'code', focus() {}, setValue() {} }) },
+    LCOEditor: { create: (_, options) => ((editor = options), { destroy() {}, getValue: () => options.doc, focus() {}, setValue: (text) => (options.doc = text), setLanguage: (lang) => (options.lang = lang) }) },
     LCOApi: {
       listProblems: async () => [problem('1', 'two-sum', 'Two Sum'), problem('2', 'add-two-numbers', 'Add Two Numbers')],
       listTags: async () => ({ bySlug: {}, names: {} }),
