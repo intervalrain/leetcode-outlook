@@ -309,6 +309,26 @@ html.lco-boss .lco-boss {
 html.lco-boss .lco-boss .lco-icon { width: 72px; height: 72px; margin-bottom: 8px; stroke-width: 1; color: var(--accent); }
 html.lco-boss .lco-boss p { margin: 0; color: var(--text); font-size: 18px; font-weight: 600; }
 
+/* ---------- Floating switch (outside #lco-root: it is there in the original look too) ---------- */
+#lco-switch {
+  --size: 48px;
+  position: fixed; z-index: 2147483647; top: calc(var(--y, .6) * (100vh - var(--size)));
+  width: var(--size); height: var(--size); margin: 0; padding: 0; display: grid; place-items: center;
+  border: 1px solid rgba(255, 255, 255, .25); border-radius: 14px;
+  background: rgba(40, 40, 40, .85); color: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, .3);
+  opacity: .5; cursor: pointer; touch-action: none; user-select: none; transition: opacity .2s;
+}
+#lco-switch[data-side='left'] { left: 6px; }
+#lco-switch[data-side='right'] { right: 6px; }
+#lco-switch:hover, #lco-switch:focus-visible, #lco-switch.is-dragging { opacity: 1; }
+#lco-switch:focus-visible { outline: 2px solid #479ef5; outline-offset: 2px; }
+#lco-switch.is-dragging { right: auto; cursor: grabbing; }
+#lco-switch svg {
+  width: 24px; height: 24px; pointer-events: none;
+  fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+#lco-switch[hidden], html.lco-boss #lco-switch { display: none; }
+
 /* ---------- Narrow windows ---------- */
 @media (max-width: 1100px) {
   .lco-main, .is-folders-hidden .lco-main { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); }

@@ -25,7 +25,7 @@
         "https://leetcode.cn/problemset*", "https://leetcode.cn/problems/*"
       ],
       "run_at": "document_idle",
-      "js": ["src/vendor/editor.bundle.js", "src/api.js", "src/ui.js", "src/timer.js", "src/content.js"]
+      "js": ["src/vendor/editor.bundle.js", "src/api.js", "src/ui.js", "src/timer.js", "src/switch.js", "src/content.js"]
     }
   ]
 }
