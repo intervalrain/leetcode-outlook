@@ -38,7 +38,7 @@
 4. 登入 leetcode.com（或 leetcode.cn），打開 `/problemset/` 或任一 `/problems/<slug>/`。
 
 載入不需要 build：編輯器已預先打包成 `src/vendor/editor.bundle.js`。
-只有修改 `editor/editor.js` 時才需要重新打包：`npm install && npm run build`（esbuild，幾十毫秒）。
+只有修改 `editor/editor.js` 時才需要重新打包：`npm ci && npm run build`（esbuild，幾十毫秒）。
 
 ## 快捷鍵
 
@@ -84,6 +84,18 @@ src/outlook.css  樣式；隱藏原頁面的規則掛在 html.lco-on 底下
 ```
 
 所有請求都是同源呼叫 LeetCode 本身，使用你已登入的 session，不會送到其他地方。
+
+## 測試
+
+需要 Node.js 24：
+
+```
+npm ci
+npm test
+```
+
+測試使用假的 LeetCode 回應，不需要帳號，也不會連到 LeetCode。`npm test` 也會檢查 `src/vendor/editor.bundle.js` 是否與 `editor/editor.js` 一致。
+每個 PR 都會在 GitHub Actions 執行同樣的測試，並確認能打包。
 
 ## 貢獻流程 / Contributing
 
