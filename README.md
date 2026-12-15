@@ -111,14 +111,16 @@ npm test
 每個 PR 都會執行兩項檢查，都通過且所有 review 對話都已解決才能合併：
 
 - `test`：執行測試並確認能打包。
-- `rules`：檢查分支名稱、連結的 issue（`Closes #12`）、PR 範本是否填寫，以及是否附上測試（只改文件的 PR 不需要）。不符合時 bot 會要求修改並列出修正方法，修好後自動撤回。
+- `rules`：檢查分支名稱、連結的 issue（`Closes #12`）、PR 範本是否填寫，以及是否附上測試（只改文件或版本號的 PR 不需要）。不符合時 bot 會要求修改並列出修正方法，修好後自動撤回。
 
-`main` 上已有未完成的功能時，hotfix 的步驟（以 v0.4.1 → v0.4.2 為例）：
+`main` 上已有未完成的功能時，hotfix 的步驟（以 v0.5.0 → v0.5.1 為例）：
 
-1. 從最新的 release tag 開分支：`git switch -c fix/34-timer-reset v0.4.1`。
-2. 修正並附上測試，更新 `manifest.json`、`package.json` 與 `CHANGELOG.md` 的版本，執行 `npm test`。
-3. 在這個分支的 commit 加上 tag `v0.4.2` 並發布，不包含 `main` 上未完成的功能。
+1. 從最新的 release tag 開分支：`git switch -c fix/34-timer-reset v0.5.0`。
+2. 修正並附上測試，更新 `manifest.json`、`package.json` 與 `CHANGELOG.md` 的版本，執行 `npm ci && npm test`。
+3. 在這個分支的 commit 加上 tag `v0.5.1` 並發布，不包含 `main` 上未完成的功能。
 4. 把 `main` 合併進這個分支並解決衝突，再對 `main` 發 PR，讓修正回到 `main`。
+
+例外：v0.4.1 以前的版本沒有測試，也沒有發布用的 workflow。從這些版本做 hotfix 時，第 2 步改為手動確認，第 3 步要自行執行 `npm run package` 並建立 GitHub Release，測試則在第 4 步合併 `main` 之後補上。
 
 This project follows [GitHub Flow](https://docs.github.com/en/get-started/using-github/github-flow). `main` is the only permanent branch.
 
@@ -130,14 +132,16 @@ This project follows [GitHub Flow](https://docs.github.com/en/get-started/using-
 Two checks run on every pull request. It can be merged only when both pass and all review conversations are resolved:
 
 - `test`: runs the tests and builds the package.
-- `rules`: checks the branch name, the linked issue (`Closes #12`), the completed template and the included tests (not needed when only documentation changes). If a rule is broken, a bot requests changes and explains how to fix it. It withdraws the request once every rule is met.
+- `rules`: checks the branch name, the linked issue (`Closes #12`), the completed template and the included tests (not needed when only documentation or the version number changes). If a rule is broken, a bot requests changes and explains how to fix it. It withdraws the request once every rule is met.
 
-If `main` already has unfinished features, make a hotfix like this (from v0.4.1 to v0.4.2):
+If `main` already has unfinished features, make a hotfix like this (from v0.5.0 to v0.5.1):
 
-1. Branch from the latest release tag: `git switch -c fix/34-timer-reset v0.4.1`.
-2. Fix the bug with a test, update the version in `manifest.json`, `package.json` and `CHANGELOG.md`, and run `npm test`.
-3. Tag that commit `v0.4.2` and release it, without the unfinished features on `main`.
+1. Branch from the latest release tag: `git switch -c fix/34-timer-reset v0.5.0`.
+2. Fix the bug with a test, update the version in `manifest.json`, `package.json` and `CHANGELOG.md`, and run `npm ci && npm test`.
+3. Tag that commit `v0.5.1` and release it, without the unfinished features on `main`.
 4. Merge `main` into the branch, resolve any conflicts, and open a pull request against `main` to bring the fix back.
+
+Exception: v0.4.1 and earlier have no tests and no release workflow. For a hotfix from one of them, check the fix by hand in step 2, run `npm run package` and create the GitHub Release yourself in step 3, and add the test in step 4, after merging `main`.
 
 ## 發布新版
 

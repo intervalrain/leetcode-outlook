@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { brokenRules, check, issueNumbers } from '../scripts/check-pr.mjs';
 import { root } from './load.mjs';
 
@@ -16,7 +20,7 @@ test('a pull request that follows every rule passes', () => {
 });
 
 test('branch names', () => {
-  for (const branch of ['fix/34-timer-reset', 'docs/6-readme', 'feat/1-a-2']) assert.deepEqual(names({ branch }), [], branch);
+  for (const [branch, issue] of [['fix/34-timer-reset', 34], ['docs/6-readme', 6], ['feat/1-a-2', 1]]) assert.deepEqual(names({ branch, issues: [issue] }), [], branch);
   for (const branch of ['main', 'feat/floating-switch', 'feat/12', 'feat/12-', 'Feat/12-a', 'feat/12-a_b', 'x/12-a', 'feat/12-a/b', 'feat/12-a\n']) {
     assert.deepEqual(names({ branch }), ['Branch name'], branch);
   }
@@ -27,6 +31,8 @@ test('linked issues are read from the visible description', () => {
   assert.deepEqual(issueNumbers('See #1. <!-- Closes #2 --> Closes # 3. Closes other/repo#4. Encloses #5'), []);
   assert.deepEqual(issueNumbers(null), []);
   assert.deepEqual(names({ issues: [] }), ['Linked issue']);
+  assert.deepEqual(names({ issues: [13] }), ['Linked issue'], 'the branch is named after issue 12');
+  assert.deepEqual(names({ issues: [13, 12] }), []);
 });
 
 test('the template must be filled in', () => {
@@ -35,6 +41,9 @@ test('the template must be filled in', () => {
   assert.match(message(null), /"## What changed", "## Tests"/);
   assert.match(message(body.replace('A new input.', '<!-- later -->')), /: "## What changed"\./);
   assert.match(message(body.replace('## Tests', '## Other')), /: "## Tests"\./);
+  const row = '| AC1 | `test/a.test.mjs` |';
+  for (const table of ['', '| AC1 | |\n| AC2 | |', '| AC1 | |\n| | |', '| AC1 | - |']) assert.match(message(body.replace(row, table)), /: "## Tests"\./, table);
+  assert.equal(message(body.replace(/\| Acceptance[\s\S]*/, 'Documentation only')), '');
 });
 
 test('a test file must be added or changed', () => {
@@ -51,6 +60,15 @@ test('a change to documentation alone needs no test', () => {
   assert.deepEqual(files('.github/workflows/test.yml'), ['Tests']);
   assert.deepEqual(files(), ['Tests']);
   assert.deepEqual(names({ files: [{ filename: 'docs/ui.js', previous_filename: 'src/ui.js', status: 'renamed' }] }), ['Tests']);
+});
+
+test('a change to the version alone needs no test', () => {
+  const bump = '@@ -2,3 +2,3 @@\n   "name": "x",\n-  "version": "0.4.1",\n+  "version": "0.5.0",\n   "license": "MIT"';
+  const files = (...list) => names({ files: list.map(([filename, patch]) => ({ filename, patch, status: 'modified' })) });
+  assert.deepEqual(files(['CHANGELOG.md'], ['manifest.json', bump], ['package.json', bump], ['package-lock.json', bump]), []);
+  assert.deepEqual(files(['manifest.json', `${bump}\n+  "permissions": ["tabs"]`]), ['Tests']);
+  assert.deepEqual(files(['src/a.json', bump]), ['Tests']);
+  assert.deepEqual(files(['manifest.json', undefined]), ['Tests'], 'GitHub leaves out the patch of large changes');
 });
 
 // A fake GitHub that remembers the reviews. Issue 12 exists, 19 is a pull request, others do not exist.
@@ -112,6 +130,35 @@ test('text from the pull request is never repeated by the bot', async () => {
   const { github, active } = fakeGitHub({ ...good, branch: 'x/@everyone', body: '@everyone' });
   await check(github, 7, template);
   assert.doesNotMatch(active()[0].body, /everyone/);
+});
+
+test('the command fails when a rule is broken, and succeeds when none is', async () => {
+  for (const [text, code] of [['Hi', 1], [body, 0]]) {
+    const { github } = fakeGitHub({ ...good, body: text });
+    const server = createServer(async (req, res) => {
+      let data = '';
+      for await (const chunk of req) data += chunk;
+      try {
+        res.end(JSON.stringify((await github(req.method, req.url.replace('/repos/o/r', ''), data && JSON.parse(data))) ?? {}));
+      } catch (err) {
+        res.writeHead(err.status ?? 500).end();
+      }
+    }).listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const env = { ...process.env, GITHUB_API_URL: `http://127.0.0.1:${server.address().port}`, GITHUB_REPOSITORY: 'o/r', GITHUB_TOKEN: 'x', PR_NUMBER: '7' };
+    const child = spawn(process.execPath, [fileURLToPath(new URL('scripts/check-pr.mjs', root))], { env, stdio: 'ignore' });
+    const [exitCode] = await once(child, 'exit');
+    server.close(); // before the assertion: an open server would keep a failing test running
+    assert.equal(exitCode, code);
+  }
+});
+
+test('the bot runs again after every push and every edit', () => {
+  const workflow = read('.github/workflows/rules.yml');
+  assert.match(workflow, /^on:\n  pull_request_target:\n    types: \[(.+)\]$/m);
+  const types = workflow.match(/types: \[(.+)\]/)[1].split(', ');
+  for (const type of ['opened', 'edited', 'synchronize', 'reopened']) assert.ok(types.includes(type), type);
+  assert.match(workflow, /pull-requests: write/);
 });
 
 test('the bot never checks out the pull request', () => {
