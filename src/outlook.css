@@ -276,6 +276,24 @@ html.lco-dark .lco-avatar { background: hsl(var(--hue, 210) 45% 24%); color: hsl
 .lco-secondary:hover, .lco-ghost:hover { background: var(--hover); }
 .lco-ghost { width: 32px; height: 32px; justify-content: center; border-radius: 4px; color: var(--subtle); }
 
+/* Test cases used by Run: an attachment above the editor */
+#lco-root #lco-cases-attach { margin-top: 10px; }
+#lco-cases-attach .is-edited { color: var(--accent); font-weight: 600; }
+.lco-cases-body { margin-top: 8px; padding: 10px 14px; border-radius: 4px; background: var(--tint); }
+.lco-cases-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 13px; }
+.lco-cases-head label { font-weight: 600; }
+.lco-cases-head span { color: var(--subtle); font-size: 12px; }
+.lco-cases-head button { height: 28px; flex: none; margin-left: auto; background: var(--pane); }
+.lco-cases-head label { flex: none; }
+.lco-cases-head .lco-icon { width: 14px; height: 14px; }
+#lco-root .lco-cases {
+  display: block; width: 100%; min-height: 64px; padding: 8px 12px; resize: vertical; white-space: pre; overflow: auto;
+  border: 1px solid var(--line); border-radius: 4px; background: var(--pane); color: var(--text); font: 13px/1.5 var(--mono);
+}
+#lco-root .lco-cases:focus { border-color: var(--accent); outline: none; }
+.lco-cases-error { margin: 6px 0 0; color: var(--bad); font-size: 13px; }
+.lco-cases-error:empty { display: none; }
+
 /* ---------- Judge replies ---------- */
 .lco-result-status { margin-bottom: 8px; font-size: 16px; font-weight: 600; }
 .lco-result-status.is-ok { color: var(--ok); }

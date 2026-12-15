@@ -261,6 +261,36 @@
   const snippetFor = (lang) => state.question.codeSnippets?.find((s) => s.langSlug === lang)?.code ?? '';
   const loadCode = () => localStorage.getItem(draftKey()) ?? snippetFor(state.lang);
 
+  // Test cases for Run, per problem. Only saved while they differ from the problem's examples.
+  const casesKey = () => `lco:cases:${state.question.titleSlug}`;
+  const exampleCases = () => (state.question.exampleTestcases ?? '').replace(/\r\n/g, '\n');
+  const loadCases = () => localStorage.getItem(casesKey()) ?? exampleCases();
+
+  function saveCases(text) {
+    if (text === exampleCases()) localStorage.removeItem(casesKey());
+    else localStorage.setItem(casesKey(), text);
+    $('#lco-cases-error').textContent = '';
+    markCases();
+  }
+
+  function markCases() {
+    const edited = $('#lco-cases').value !== exampleCases();
+    $('#lco-cases-mark').textContent = t(edited ? 'casesEdited' : 'casesExamples');
+    $('#lco-cases-mark').classList.toggle('is-edited', edited);
+  }
+
+  function showCases() {
+    const input = $('#lco-cases');
+    if (!input) return; // locked premium question
+    input.value = loadCases();
+    markCases();
+  }
+
+  function openCases(open) {
+    $('#lco-cases-body').hidden = !open;
+    $('#lco-cases-attach').setAttribute('aria-expanded', open);
+  }
+
   function mountEditor() {
     state.editor?.destroy();
     state.editor = null;
@@ -307,6 +337,7 @@
       : snippets[0]?.langSlug ?? null;
     els.read.innerHTML = ui.reading(state.question, snippets, state.lang);
     els.read.scrollTop = 0;
+    showCases();
     mountEditor();
   }
 
@@ -314,6 +345,13 @@
     const question = state.question;
     const code = state.editor?.getValue();
     if (!question || code == null || state.busy) return;
+    const cases = $('#lco-cases').value;
+    if (kind === 'run' && !cases.trim()) {
+      openCases(true);
+      $('#lco-cases-error').textContent = t('casesEmpty');
+      $('#lco-cases').scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
 
     const spent = timer.elapsed(); // before judging, so the queue doesn't count
     state.busy = true;
@@ -325,13 +363,15 @@
 
     const show = (markup) => card.isConnected && (card.outerHTML = markup);
     try {
-      const result = await api.judge(kind, question, state.lang, code);
+      const result = await api.judge(kind, question, state.lang, code, cases);
       const solved = kind === 'submit' && result.status_msg === 'Accepted';
       if (solved) timer.finish(question.titleSlug, spent);
       show(ui.resultCard(kind, result, solved ? spent : null));
+      if (kind === 'run' && result.invalid_testcase && state.question === question) openCases(true);
       if (kind === 'submit') updateStatus(question.titleSlug, solved ? 'ac' : 'notac');
     } catch (err) {
       show(ui.errorCard(err.message));
+      if (kind === 'run' && err.refused && state.question === question) openCases(true);
     } finally {
       state.busy = false;
       root.classList.remove('is-busy');
@@ -456,6 +496,11 @@
     },
     prev: () => step(-1),
     next: () => step(1),
+    toggleCases: () => openCases($('#lco-cases-body').hidden),
+    restoreCases() {
+      $('#lco-cases').value = exampleCases();
+      saveCases(exampleCases());
+    },
     discard() {
       if (!state.editor || !confirm(t('confirmDiscard'))) return;
       localStorage.removeItem(draftKey());
@@ -484,6 +529,7 @@
 
   let searchTimer;
   root.addEventListener('input', (e) => {
+    if (e.target.id === 'lco-cases') saveCases(e.target.value);
     if (e.target.id === 'lco-search') {
       clearTimeout(searchTimer);
       searchTimer = setTimeout(() => {
@@ -519,6 +565,12 @@
 
   root.addEventListener('keydown', (e) => {
     e.stopPropagation(); // keep LeetCode's global shortcuts out of our UI
+    // The editor has these two shortcuts itself; give them to the test cases as well.
+    const kind = { Enter: 'submit', "'": 'run' }[e.key];
+    if (e.target.id === 'lco-cases' && kind && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      judge(kind);
+    }
   });
 
   els.rows.addEventListener('scroll', () => {
@@ -538,7 +590,7 @@
         if (settings.vimMode && active?.closest?.('.cm-editor')) return;
         // Let the editor close its own search panel / suggestion list first, like VS Code.
         if (active?.closest?.('.cm-editor')?.querySelector('.cm-panels, .cm-tooltip-autocomplete')) return;
-        if (active && root.contains(active) && (active.isContentEditable || /^(INPUT|SELECT)$/.test(active.tagName))) {
+        if (active && root.contains(active) && (active.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName))) {
           active.blur(); // first Esc leaves the editor, second one hides
           return;
         }

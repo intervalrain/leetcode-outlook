@@ -182,6 +182,17 @@ globalThis.LCOUi = (() => {
       </div>
       <div class="lco-field"><span class="lco-field-name">${t('toField')}</span><span class="lco-pill">${avatar('J', 'submit')}LeetCode Judge</span></div>
       <div class="lco-field">RE: ${esc(q.title)}</div>
+      <button class="lco-attach" id="lco-cases-attach" data-action="toggleCases" title="${t('testCasesTitle')}" aria-expanded="false" aria-controls="lco-cases-body">
+        ${icon('attach')}<span><b>${t('testCases')}.txt</b><small id="lco-cases-mark"></small></span>
+      </button>
+      <div id="lco-cases-body" class="lco-cases-body" hidden>
+        <div class="lco-cases-head">
+          <label for="lco-cases">${t('testCases')}</label><span id="lco-cases-note">${t('testCasesNote')}</span>
+          <button class="lco-secondary" data-action="restoreCases" title="${t('restoreCasesTitle')}">${icon('reset')}${t('restoreCases')}</button>
+        </div>
+        <textarea id="lco-cases" class="lco-cases" rows="5" spellcheck="false" autocapitalize="off" aria-describedby="lco-cases-note lco-cases-error"></textarea>
+        <p id="lco-cases-error" class="lco-cases-error" role="alert"></p>
+      </div>
       <div id="lco-code" class="lco-code"></div>
     </div>`;
 
@@ -239,7 +250,8 @@ globalThis.LCOUi = (() => {
   function resultCard(kind, r, solveMs = null) {
     const verdict = r.status_msg ?? 'Unknown';
     const ok = verdict === 'Accepted' && r.correct_answer !== false;
-    const summary = kind === 'run' && verdict === 'Accepted' ? t(r.correct_answer ? 'outputMatches' : 'outputDiffers') : verdict;
+    // LeetCode reports bad input as a runtime error with this flag; the message is in full_runtime_error.
+    const summary = r.invalid_testcase ? t('casesRejected') : kind === 'run' && verdict === 'Accepted' ? t(r.correct_answer ? 'outputMatches' : 'outputDiffers') : verdict;
     const beats = (v) => (typeof v === 'number' ? t('beats', v.toFixed(1)) : '');
     const joinLines = (v) => (Array.isArray(v) ? v.filter((x) => x !== '').join('\n') : v);
 
