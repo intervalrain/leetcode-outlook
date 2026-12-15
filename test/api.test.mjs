@@ -116,3 +116,26 @@ test('the daily challenges of a month', async () => {
   assert.equal((await api.getMonth(2020, 1)).days.length, 0);
   await assert.rejects(fakeLeetCode(reply({ errors: [{ message: 'Down' }] })).api.getMonth(2026, 12), /Down/);
 });
+
+test('the lists the user created and saved, each once', async () => {
+  const favorites = (...slugs) => ({ favorites: slugs.map((slug) => ({ slug, name: slug.toUpperCase() })) });
+  const { api } = fakeLeetCode(
+    reply({ data: { created: favorites('a', 'b'), saved: favorites('b', 'c') } }),
+    reply({ data: { created: favorites(), saved: favorites() } }), // also the answer when signed out
+    reply({ errors: [{ message: 'Down' }], data: null }),
+  );
+  assert.deepEqual(Array.from(await api.getLists(), (l) => `${l.slug} ${l.name}`), ['a A', 'b B', 'c C']);
+  assert.equal((await api.getLists()).length, 0);
+  await assert.rejects(api.getLists(), /Down/);
+});
+
+test('all problems of a list, whether LeetCode sends them at once or in pages', async () => {
+  const page = (from, to, hasMore) => reply({ data: { list: { hasMore, questions: Array.from({ length: to - from }, (_, i) => ({ titleSlug: `p${from + i}` })) } } });
+  const atOnce = fakeLeetCode(page(0, 150, false));
+  assert.equal((await atOnce.api.getListProblems('x')).length, 150);
+  const paged = fakeLeetCode(page(0, 100, true), page(100, 150, false));
+  assert.equal((await paged.api.getListProblems('x')).length, 150);
+  assert.deepEqual(paged.requests.map((r) => r.body.variables), [{ slug: 'x', skip: 0, limit: 100 }, { slug: 'x', skip: 100, limit: 100 }]);
+  const stuck = fakeLeetCode(page(0, 3, true), page(0, 3, true)); // the same page again: stop
+  assert.equal((await stuck.api.getListProblems('x')).length, 3);
+});

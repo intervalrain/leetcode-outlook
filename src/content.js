@@ -87,8 +87,17 @@
     icon: 'tag',
     test: (p) => p.tags.includes(slug),
   });
+  const listFolder = (list) => ({
+    key: `list:${list.slug}`,
+    name: list.name,
+    title: t('listTitle', list.name),
+    icon: 'list',
+    test: (p) => Boolean(list.problems?.has(p.slug)),
+    badge: (p) => Boolean(list.problems?.has(p.slug)) && isUnread(p),
+  });
+  const openList = () => state.lists.find((list) => state.folder === `list:${list.slug}`);
   const findFolder = (key) =>
-    key.startsWith('tag:') ? tagFolder(key.slice(4)) : FOLDER_GROUPS.flatMap((g) => g.items).find((f) => f.key === key);
+    key.startsWith('tag:') ? tagFolder(key.slice(4)) : key.startsWith('list:') ? listFolder(openList()) : FOLDER_GROUPS.flatMap((g) => g.items).find((f) => f.key === key);
 
   // ---------- Filters (stack on top of the current folder) ----------
   const DEFAULT_FILTERS = Object.freeze({ status: 'all', difficulty: [], tags: [], hidePaid: false, sort: 'id' });
@@ -152,6 +161,8 @@
     busy: false,
     filters: loadFilters(),
     tags: null, // { bySlug, names } once loaded
+    lists: [], // LeetCode lists: { slug, name, problems: Set once loaded, loading, error }
+    listsError: null,
     tagCounts: [], // [[tagSlug, count]], most common first
     collapsed: loadCollapsed(), // folder group keys
     showAllTags: localStorage.getItem('lco:allTags') === '1',
@@ -187,6 +198,15 @@
   function renderFolders() {
     const count = (f) => (state.problems.length ? state.problems.filter(f.badge ?? f.test).length : '');
     const groups = FOLDER_GROUPS.map((g) => ({ ...g, items: g.items.map((f) => ({ ...f, count: count(f) })) }));
+    if (state.lists.length || state.listsError) {
+      groups.splice(1, 0, {
+        key: 'lists',
+        title: t('lists'),
+        items: state.lists.map(listFolder).map((f) => ({ ...f, count: count(f) })),
+        error: state.listsError && ui.listsError(state.listsError),
+        link: { href: 'https://leetcode.com/problem-list/', label: t('manageLists'), title: t('manageListsTitle') },
+      });
+    }
     if (state.tagCounts.length) {
       const shown = state.showAllTags ? state.tagCounts : state.tagCounts.slice(0, TAGS_PREVIEW);
       // Keep the open tag folder visible even when it is outside the preview.
@@ -203,7 +223,10 @@
       });
     }
     for (const g of groups) g.collapsed = state.collapsed.has(g.key);
+    // Lists and tags arrive late: do not take the focus from someone who is already in the pane.
+    const focused = els.folders.contains(document.activeElement) && document.activeElement.dataset;
     els.folders.innerHTML = ui.folders(groups, state.view === 'mail' && state.folder);
+    if (focused) [...els.folders.querySelectorAll('[data-folder], [data-group]')].find((b) => b.dataset.folder === focused.folder && b.dataset.group === focused.group)?.focus();
   }
 
   const matchesQuery = (p) => {
@@ -233,12 +256,20 @@
     state.current = 0;
     els.rows.setAttribute('role', todo || !state.visible.length ? 'list' : 'listbox');
     els.rows.setAttribute('aria-label', folder.name);
+    const list = !todo && openList();
     els.count.textContent =
-      t('count', state.visible.length) + (active ? t('filtered') : '') + (!todo && filters.tags.length && !state.tags ? t('tagsLoading') : '');
+      list && !list.problems
+        ? '' // not known yet
+        : t('count', state.visible.length) + (active ? t('filtered') : '') + (!todo && filters.tags.length && !state.tags ? t('tagsLoading') : '');
     els.filterBadge.textContent = active || '';
     els.filterBtn.classList.toggle('is-active', active > 0);
     els.rows.scrollTop = 0;
-    els.rows.innerHTML = state.visible.length ? '' : `<li class="lco-list-state">${todo && !state.query.trim() ? ui.emptyTodo() : ui.emptyList()}</li>`;
+    const emptyState = () => {
+      if (list?.error) return ui.listError(list.error);
+      if (list && !list.problems) return ui.loading();
+      return todo && !state.query.trim() ? ui.emptyTodo() : ui.emptyList();
+    };
+    els.rows.innerHTML = state.visible.length ? '' : `<li class="lco-list-state">${emptyState()}</li>`;
     showMore();
     // The same problem keeps the focus. If it is gone, so is the focus: then the first row gets it.
     if (focused) moveTo(Math.max(state.visible.findIndex((p) => p.slug === focused), 0));
@@ -253,6 +284,41 @@
     root.querySelectorAll('.lco-ribbon :is([data-action="reply"], [data-action="run"], [data-action="submit"], [data-action="prev"], [data-action="next"])').forEach((b) => (b.disabled = view === 'calendar'));
     if (view === 'calendar') loadMonth(null);
     renderFolders();
+    renderList();
+    markSelected();
+  }
+
+  // ---------- LeetCode lists (read-only, loaded anew on every visit) ----------
+  const LIST_CONCURRENCY = 3;
+
+  async function loadLists() {
+    state.listsError = null;
+    renderFolders();
+    try {
+      state.lists = await api.getLists();
+    } catch (err) {
+      state.listsError = err.message;
+    }
+    renderFolders();
+    const waiting = [...state.lists];
+    const worker = async () => {
+      while (waiting.length) await loadList(waiting.shift());
+    };
+    await Promise.all(Array.from({ length: LIST_CONCURRENCY }, worker));
+  }
+
+  async function loadList(list) {
+    if (list.problems || list.loading) return;
+    Object.assign(list, { loading: true, error: null });
+    if (list === openList()) renderList();
+    try {
+      list.problems = new Set(await api.getListProblems(list.slug));
+    } catch (err) {
+      list.error = err.message;
+    }
+    list.loading = false;
+    renderFolders();
+    if (list !== openList() || state.view !== 'mail') return;
     renderList();
     markSelected();
   }
@@ -694,6 +760,8 @@
     toggleHint(button) {
       toggleRow(button, els.read.querySelector(`[data-hint-body="${button.dataset.hint}"]`));
     },
+    loadLists,
+    loadList: () => loadList(openList()),
     loadMonth: () => loadMonth(state.calendar.month),
     addReview() {
       reviews.add(state.question.titleSlug);
@@ -783,6 +851,7 @@
     if (target.dataset.folder) {
       state.folder = target.dataset.folder;
       showView('mail');
+      if (openList()) loadList(openList()); // before the ones still waiting, or again after a failure
     } else if (target.dataset.view) {
       showView(target.dataset.view);
     } else if (target.dataset.month) {
@@ -901,7 +970,8 @@
   renderReviews();
   document.addEventListener('visibilitychange', () => document.hidden || renderReviews());
 
-  // Tags and the daily challenge are extras: the inbox works without them.
+  // Lists, tags and the daily challenge are extras: the inbox works without them.
+  loadLists();
   const tagsReady = loadTags().catch((err) => console.warn('[LeetCode Outlook] tags:', err));
   const dailyReady = api.getDaily().then(
     (daily) => (state.daily = daily),

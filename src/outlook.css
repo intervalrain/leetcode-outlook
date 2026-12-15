@@ -181,6 +181,10 @@ html.lco-dark .lco-rail-count { color: #0a0a0a; }
 .lco-folder.is-active { background: var(--selected); font-weight: 600; }
 .lco-folder-name { flex: 1; overflow: hidden; text-overflow: ellipsis; text-align: left; }
 .lco-count { color: var(--accent); font-size: 13px; font-weight: 600; }
+#lco-root .lco-folder-link { display: block; padding: 5px 12px 5px 50px; border-radius: 4px; color: var(--accent); font-size: 13px; text-decoration: none; }
+#lco-root .lco-folder-link:hover { background: var(--hover-on-bg); text-decoration: underline; }
+.lco-list-error { padding: 12px 16px; }
+.lco-folder-error { padding: 4px 12px 4px 22px; font-size: 13px; }
 #lco-root .lco-folder-more { height: 28px; padding-left: 50px; color: var(--accent); font-size: 13px; }
 
 /* ---------- Message list ---------- */
