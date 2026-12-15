@@ -1,5 +1,9 @@
 # LeetCode Outlook
 
+[![Test](https://github.com/intervalrain/leetcode-outlook/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/intervalrain/leetcode-outlook/actions/workflows/test.yml)
+[![Latest release](https://img.shields.io/github/v/release/intervalrain/leetcode-outlook)](https://github.com/intervalrain/leetcode-outlook/releases/latest)
+[![License](https://img.shields.io/github/license/intervalrain/leetcode-outlook)](LICENSE)
+
 把 LeetCode 題庫偽裝成 Outlook 收件匣的 Chrome / Edge 擴充功能（Manifest V3）。
 做法參考 [threads-themes](https://github.com/letaidowaht/threads-themes)：開機時先隱藏原頁面，再自己渲染一套信件介面。
 
@@ -98,6 +102,8 @@ npm test
 每個 PR 都會在 GitHub Actions 執行同樣的測試，並確認能打包。
 
 ## 貢獻流程 / Contributing
+
+從挑選 issue 到合併的完整步驟 / The full guide: [CONTRIBUTING.md](CONTRIBUTING.md)
 
 本專案採用 [GitHub Flow](https://docs.github.com/en/get-started/using-github/github-flow)，`main` 是唯一的長期分支。
 
