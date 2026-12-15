@@ -108,13 +108,13 @@ globalThis.LCOApi = (() => {
     return { date: record.date, slug: record.question.titleSlug };
   }
 
-  // kind: 'run' (example testcases) | 'submit'
-  async function judge(kind, question, lang, code) {
+  // kind: 'run' (on testCases) | 'submit' (on LeetCode's own cases)
+  async function judge(kind, question, lang, code, testCases) {
     const base = `/problems/${question.titleSlug}/`;
     const payload = { lang, question_id: question.questionId, typed_code: code };
     const started =
       kind === 'run'
-        ? await request(`${base}interpret_solution/`, { ...payload, data_input: question.exampleTestcases })
+        ? await request(`${base}interpret_solution/`, { ...payload, data_input: testCases })
         : await request(`${base}submit/`, payload);
 
     const id = started.interpret_id ?? started.submission_id;

@@ -183,6 +183,12 @@ globalThis.LCOUi = (() => {
       <div class="lco-field"><span class="lco-field-name">${t('toField')}</span><span class="lco-pill">${avatar('J', 'submit')}LeetCode Judge</span></div>
       <div class="lco-field">RE: ${esc(q.title)}</div>
       <div id="lco-code" class="lco-code"></div>
+      <div class="lco-cases-head">
+        <label for="lco-cases">${t('testCases')}</label><span id="lco-cases-note">${t('testCasesNote')}</span>
+        <button class="lco-secondary" data-action="restoreCases">${icon('reset')}${t('restoreCases')}</button>
+      </div>
+      <textarea id="lco-cases" class="lco-cases" rows="5" spellcheck="false" autocapitalize="off" aria-describedby="lco-cases-note lco-cases-error"></textarea>
+      <p id="lco-cases-error" class="lco-cases-error" role="alert"></p>
     </div>`;
 
   // LeetCode's hints as attachments: closed at first, so nothing is given away.

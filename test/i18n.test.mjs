@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
+import { inbox, sampleQuestion, settle } from './inbox.mjs';
 import { fakeStorage, load, root } from './load.mjs';
 
 const read = (file) => readFileSync(new URL(file, root), 'utf8');
 const HAN = /\p{Script=Han}/u;
 const { zh, en } = load('src/i18n.js').LCOI18n.MESSAGES;
 const manifest = JSON.parse(read('manifest.json'));
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 test('without a choice, Chinese browsers get Chinese and all others get English', () => {
   const { resolve } = load('src/i18n.js').LCOI18n;
@@ -63,39 +63,15 @@ test('the description of the extension is translated', () => {
 });
 
 // ---------- The whole interface ----------
-async function inbox({ browser = 'en-US', language = 'auto', storage = fakeStorage() } = {}) {
-  const { window } = new JSDOM('<!doctype html><html><head></head><body></body></html>', { url: 'https://leetcode.com/problems/two-sum/' });
-  window.HTMLElement.prototype.scrollIntoView = () => {};
-  const problem = { id: '1', slug: 'two-sum', title: 'Two Sum', difficulty: 'Easy', paid: true, status: null, acRate: 0.5 };
-  const asked = [];
-  let phrases;
-  const context = load('src/settings.js', {
-    window, document: window.document, history: window.history, MutationObserver: window.MutationObserver, CSS: { escape: String },
-    DOMParser: window.DOMParser, localStorage: storage, setTimeout, clearTimeout, setInterval: () => 1, clearInterval() {}, innerWidth: 1280, innerHeight: 800,
-    navigator: { language: browser }, location: { pathname: '/problems/two-sum/', reload() {} },
-    confirm: (question) => void asked.push(question),
-    matchMedia: () => ({ matches: false, addEventListener() {} }),
-    chrome: { storage: { local: { get: async (defaults) => ({ ...defaults, language }), set: async () => {} }, onChanged: { addListener() {} } } },
-    LCOEditor: { create: (_, options) => ((phrases = options.phrases), { destroy() {}, getValue: () => 'code', focus() {}, setValue() {} }) },
-    LCOApi: {
-      listProblems: async () => [problem],
-      listTags: async () => ({ bySlug: { 'two-sum': Array.from({ length: 13 }, (_, i) => `t${i}`) }, names: { t0: '陣列' } }),
-      getDaily: async () => ({ slug: 'two-sum' }),
-      getQuestion: async (titleSlug) => ({
-        titleSlug, questionFrontendId: '1', title: 'Two Sum', difficulty: 'Easy', topicTags: [], hints: ['Use a map'],
-        content: '<p id="statement">題目原文</p>', codeSnippets: [{ lang: 'C++', langSlug: 'cpp', code: '' }],
-      }),
-      judge: async (kind) => {
-        if (kind === 'submit') throw new Error('offline');
-        return { status_msg: 'Accepted', correct_answer: false, status_runtime: '3 ms', runtime_percentile: 9, code_answer: ['錯誤'] };
-      },
-    },
-  });
-  for (const file of ['src/ui.js', 'src/timer.js', 'src/switch.js', 'src/content.js']) context.run(file);
-  await settle();
-  const $ = (selector) => window.document.querySelector(selector);
-  return { window, $, asked, phrases, storage };
-}
+// LeetCode's answers are in Chinese here, to see that they are left alone.
+const chineseLeetCode = {
+  listTags: async () => ({ bySlug: { 'two-sum': Array.from({ length: 13 }, (_, i) => `t${i}`) }, names: { t0: '陣列' } }),
+  getQuestion: async (slug) => sampleQuestion(slug, { content: '<p id="statement">題目原文</p>' }),
+  judge: async (kind) => {
+    if (kind === 'submit') throw new Error('offline');
+    return { status_msg: 'Accepted', correct_answer: false, status_runtime: '3 ms', runtime_percentile: 9, code_answer: ['錯誤'] };
+  },
+};
 
 // All visible text and tooltips, without LeetCode's own content.
 function ownText(window) {
@@ -106,12 +82,10 @@ function ownText(window) {
 }
 
 test('the whole interface is in English, and LeetCode content is left alone', async () => {
-  const { window, $, asked } = await inbox();
+  const { window, $, asked, click } = await inbox({ api: chineseLeetCode });
   $('[data-action="toggleFilter"]').click();
-  $('[data-action="run"]').click();
-  await settle();
-  $('[data-action="submit"]').click();
-  await settle();
+  await click('[data-action="run"]');
+  await click('[data-action="submit"]');
   $('[data-action="resetTimer"]').click();
   $('[data-action="discard"]').click();
 
@@ -127,11 +101,11 @@ test('the whole interface is in English, and LeetCode content is left alone', as
 });
 
 test('the whole interface is in Chinese, with the editor', async () => {
-  const { window, $, phrases } = await inbox({ browser: 'en-US', language: 'zh' });
+  const { window, $, editor } = await inbox({ browser: 'en-US', language: 'zh' });
   assert.equal($('#lco-folder-title').textContent, '收件匣');
   assert.equal(window.document.title, '郵件 - Outlook');
   assert.equal($('#lco-root').lang, 'zh-Hant');
-  assert.equal(phrases.Find, '尋找');
+  assert.equal(editor.phrases.Find, '尋找');
   assert.doesNotMatch(ownText(window), /undefined/);
 });
 

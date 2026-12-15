@@ -1,0 +1,50 @@
+// The whole interface with one open problem: real scripts from src/, a fake editor and a fake LeetCode.
+import { JSDOM } from 'jsdom';
+import { fakeStorage, load } from './load.mjs';
+
+export const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+export const sampleQuestion = (titleSlug, fields) => ({
+  titleSlug, questionId: '1', questionFrontendId: '1', title: 'Two Sum', difficulty: 'Easy', topicTags: [], hints: ['Use a map'], content: '<p>Text</p>',
+  exampleTestcases: '[2,7]\n9', codeSnippets: [{ lang: 'C++', langSlug: 'cpp', code: '' }], ...fields,
+});
+
+// api: replaces functions of the fake LCOApi. storage: pass the same one again to imitate a page reload.
+export async function inbox({ slug = 'two-sum', browser = 'en-US', language = 'auto', storage = fakeStorage(), api = {} } = {}) {
+  const { window } = new JSDOM('<!doctype html><html><head></head><body></body></html>', { url: `https://leetcode.com/problems/${slug}/` });
+  window.HTMLElement.prototype.scrollIntoView = () => {};
+  const problem = (id, name, title) => ({ id, slug: name, title, difficulty: 'Easy', paid: true, status: null, acRate: 0.5 });
+  const asked = [];
+  let editor;
+  const context = load('src/settings.js', {
+    window, document: window.document, history: window.history, MutationObserver: window.MutationObserver, CSS: { escape: String },
+    DOMParser: window.DOMParser, localStorage: storage, setTimeout, clearTimeout, setInterval: () => 1, clearInterval() {}, innerWidth: 1280, innerHeight: 800,
+    navigator: { language: browser }, location: { pathname: `/problems/${slug}/`, reload() {} },
+    confirm: (question) => void asked.push(question),
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    chrome: { storage: { local: { get: async (defaults) => ({ ...defaults, language }), set: async () => {} }, onChanged: { addListener() {} } } },
+    LCOEditor: { create: (_, options) => ((editor = options), { destroy() {}, getValue: () => 'code', focus() {}, setValue() {} }) },
+    LCOApi: {
+      listProblems: async () => [problem('1', 'two-sum', 'Two Sum'), problem('2', 'add-two-numbers', 'Add Two Numbers')],
+      listTags: async () => ({ bySlug: {}, names: {} }),
+      getDaily: async () => ({ slug: 'two-sum' }),
+      getQuestion: async (titleSlug) => sampleQuestion(titleSlug),
+      judge: async () => ({ status_msg: 'Accepted', correct_answer: true }),
+      ...api,
+    },
+  });
+  for (const file of ['src/ui.js', 'src/timer.js', 'src/switch.js', 'src/content.js']) context.run(file);
+  await settle();
+  const $ = (selector) => window.document.querySelector(selector);
+  return {
+    window, $, asked, storage, editor,
+    async click(selector) {
+      $(selector).click();
+      await settle();
+    },
+    type(selector, text) {
+      $(selector).value = text;
+      $(selector).dispatchEvent(new window.Event('input', { bubbles: true }));
+    },
+  };
+}
