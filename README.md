@@ -28,6 +28,7 @@
 | 篩選 / 排序 | 列表右上「篩選」：狀態、難度（可複選）、標籤（可複選，需全部符合）、隱藏 Premium；排序依編號、難度、通過率（正反向）或標題。會記住設定 |
 | 深色 / 淺色 | 頂列右側的太陽 / 月亮按鈕即時切換，不用重新整理 |
 | 解題計時 | 工具列右側的碼錶：打開題目自動開始，每題分開累計；可暫停、歸零。Accepted 時停止，用時寫在 Judge 回信裡 |
+| 切換原始外觀 | 懸浮按鈕（類似 iPhone 的 AssistiveTouch）：點一下在 Outlook 與 LeetCode 原始外觀之間切換；可拖曳，會貼齊左右邊並記住位置 |
 | Run / Submit | 「測試」/「傳送」，Judge 結果以回信出現在對話串 |
 
 ## 安裝
@@ -79,6 +80,7 @@ src/boot.js      document_start 同步執行：讀 localStorage 快取，在 <ht
 src/api.js       LeetCode 自家端點：/api/problems/all/、/graphql/（題目、標籤、每日挑戰）、interpret_solution、submit、check 輪詢
 src/ui.js        純函式渲染（資料 → HTML 字串），題目內容會先 sanitize
 src/timer.js     每題碼錶（localStorage），不碰 DOM
+src/switch.js    懸浮切換按鈕：拖曳、貼邊、記住位置，兩種外觀下都會載入
 src/content.js   狀態、事件委派、路由（replaceState）、分頁偽裝
 src/outlook.css  樣式；隱藏原頁面的規則掛在 html.lco-on 底下
 ```
