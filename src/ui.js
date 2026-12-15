@@ -232,7 +232,7 @@ globalThis.LCOUi = (() => {
     const facts = [s.langName, ok && s.runtime, ok && s.memory].filter(Boolean);
     const date = new Date(Number(s.timestamp) * 1000).toLocaleString(t('locale'), { dateStyle: 'medium', timeStyle: 'short' });
     return `
-      <article class="lco-past" data-submission="${esc(s.id)}">
+      <article class="lco-past" data-submission="${esc(s.id)}" data-lang="${esc(s.lang)}">
         <button class="lco-past-head" data-action="toggleSubmission" title="${t('pastTitle')}" aria-expanded="false">
           ${avatar('J', 'submit')}
           <span class="lco-past-text"><b class="${s.statusDisplay ? (ok ? 'is-ok' : 'is-bad') : ''}">${esc(s.statusDisplay || t('judging'))}</b><small>${facts.map(esc).join(' · ')}</small></span>
@@ -241,7 +241,11 @@ globalThis.LCOUi = (() => {
         <div class="lco-past-body" hidden></div>
       </article>`;
   }
-  const pastCode = (code) => `<pre class="lco-pre">${esc(code)}</pre>`;
+  // The line break after <pre> is dropped by HTML. Without it, a code that starts with one would lose it.
+  const pastCode = (code, usable) => `
+    <pre class="lco-pre">
+${esc(code)}</pre>
+    ${usable ? `<button class="lco-secondary" data-action="useCode" title="${t('useCodeTitle')}">${icon('reply')}${t('useCode')}</button>` : ''}`;
   const pastError = (message) => retry('loadSubmission', t('pastFailed'), message);
 
   const reading = (q, snippets, lang) => `
