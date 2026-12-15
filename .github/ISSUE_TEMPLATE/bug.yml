@@ -1,0 +1,48 @@
+name: Bug
+description: Report something that does not work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Name the problem number if it happens on a particular problem.
+      value: |
+        1. 
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual Result
+      description: A screenshot helps. Remove anything private from it first.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Extension Version
+      description: Shown on the chrome://extensions page.
+      placeholder: 0.4.1
+    validations:
+      required: true
+  - type: dropdown
+    id: site
+    attributes:
+      label: Site
+      options: [leetcode.com, leetcode.cn]
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and Operating System
+      placeholder: Chrome 143 on Windows 11
+    validations:
+      required: true
