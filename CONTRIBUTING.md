@@ -60,6 +60,6 @@ Add a line for users under `## Unreleased` at the top of `CHANGELOG.md` if they 
 
 ## 6. Open a pull request
 
-Open it against `main` and fill in the template: the issue it closes, and the test that covers each acceptance criterion. One pull request covers one issue.
+Open it against `main` and fill in the template: the issue it closes, and the test that covers each acceptance criterion. One pull request covers one issue. A change to documentation alone needs no test.
 
 GitHub runs the same tests on it. On your first pull request, a maintainer has to approve that run. A reviewer then checks it against the acceptance criteria. Push fixes to the same branch. Once the checks pass and all conversations are resolved, it is squashed into `main`.
