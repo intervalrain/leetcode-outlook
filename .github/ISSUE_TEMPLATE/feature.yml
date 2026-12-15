@@ -1,0 +1,32 @@
+name: Feature
+description: Suggest something new or a change to how something works
+labels: [enhancement]
+body:
+  - type: textarea
+    id: user-stories
+    attributes:
+      label: User Stories
+      description: Who needs this, and why?
+      placeholder: As a solver, I want to ..., so that ...
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance Criteria
+      description: What must be true when this is done? Number each one, so that tests can refer to it.
+      value: |
+        - [ ] AC1: 
+    validations:
+      required: true
+  - type: textarea
+    id: test-scenarios
+    attributes:
+      label: Test Scenarios
+      description: How can each criterion be checked?
+      value: |
+        | # | Covers | Given | When | Then |
+        |---|---|---|---|---|
+        | TS1 | AC1 |  |  |  |
+    validations:
+      required: true

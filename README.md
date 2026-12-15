@@ -1,5 +1,9 @@
 # LeetCode Outlook
 
+[![Test](https://github.com/intervalrain/leetcode-outlook/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/intervalrain/leetcode-outlook/actions/workflows/test.yml)
+[![Latest release](https://img.shields.io/github/v/release/intervalrain/leetcode-outlook)](https://github.com/intervalrain/leetcode-outlook/releases/latest)
+[![License](https://img.shields.io/github/license/intervalrain/leetcode-outlook)](LICENSE)
+
 把 LeetCode 題庫偽裝成 Outlook 收件匣的 Chrome / Edge 擴充功能（Manifest V3）。
 做法參考 [threads-themes](https://github.com/letaidowaht/threads-themes)：開機時先隱藏原頁面，再自己渲染一套信件介面。
 
@@ -103,24 +107,57 @@ npm test
 
 ## 貢獻流程 / Contributing
 
+從挑選 issue 到合併的完整步驟 / The full guide: [CONTRIBUTING.md](CONTRIBUTING.md)
+
 本專案採用 [GitHub Flow](https://docs.github.com/en/get-started/using-github/github-flow)，`main` 是唯一的長期分支。
 
 1. 從 `main` 開一個短期分支，命名為 `<類型>/<issue 編號>-<簡短說明>`，例如 `feat/12-custom-test-cases`、`fix/34-timer-reset`。
-2. 一個 PR 只處理一張 issue，並附上對應的測試。
+2. 一個 PR 只處理一張 issue，並附上對應的測試；只改文件時不需要測試。
 3. 對 `main` 發 PR，以 squash 合併成一個 commit。
-4. 版本號為 `{major}.{minor}.{fix}`，以 tag 發布；第三碼只用於修正。`main` 上已有未完成的功能時，hotfix 從最新的 release tag 開分支，發布後再把修正合回 `main`。
+4. 版本號為 `{major}.{minor}.{fix}`，以 tag 發布；第三碼只用於修正。
+
+每個 PR 都會執行兩項檢查，都通過且所有 review 對話都已解決才能合併：
+
+- `test`：執行測試並確認能打包。
+- `rules`：檢查分支名稱、連結的 issue（`Closes #12`）、PR 範本是否填寫，以及是否附上測試（只改文件或版本號的 PR 不需要）。不符合時 bot 會要求修改並列出修正方法，修好後自動撤回。
+
+`main` 上已有未完成的功能時，hotfix 的步驟（以 v0.5.0 → v0.5.1 為例）：
+
+1. 從最新的 release tag 開分支：`git switch -c fix/34-timer-reset v0.5.0`。
+2. 修正並附上測試，更新 `manifest.json`、`package.json` 與 `CHANGELOG.md` 的版本，執行 `npm ci && npm test`。
+3. 在這個分支的 commit 加上 tag `v0.5.1` 並發布，不包含 `main` 上未完成的功能。
+4. 把 `main` 合併進這個分支並解決衝突，再對 `main` 發 PR，讓修正回到 `main`。
+
+例外：v0.4.1 以前的版本沒有測試，也沒有發布用的 workflow。從這些版本做 hotfix 時，第 2 步改為手動確認，第 3 步要自行執行 `npm run package` 並建立 GitHub Release，測試則在第 4 步合併 `main` 之後補上。
 
 This project follows [GitHub Flow](https://docs.github.com/en/get-started/using-github/github-flow). `main` is the only permanent branch.
 
 1. Create a short-lived branch from `main`, named `<type>/<issue number>-<short description>`, such as `feat/12-custom-test-cases` or `fix/34-timer-reset`.
-2. Cover one issue per pull request, and include its tests.
+2. Cover one issue per pull request, and include its tests. Changes to documentation alone need none.
 3. Open the pull request against `main`. It is squashed into a single commit when merged.
-4. Versions are `{major}.{minor}.{fix}` and are released from tags. The third number is only for fixes. If `main` already has unfinished features, a hotfix branches from the latest release tag, and the fix is brought back to `main` after the release.
+4. Versions are `{major}.{minor}.{fix}` and are released from tags. The third number is only for fixes.
+
+Two checks run on every pull request. It can be merged only when both pass and all review conversations are resolved:
+
+- `test`: runs the tests and builds the package.
+- `rules`: checks the branch name, the linked issue (`Closes #12`), the completed template and the included tests (not needed when only documentation or the version number changes). If a rule is broken, a bot requests changes and explains how to fix it. It withdraws the request once every rule is met.
+
+If `main` already has unfinished features, make a hotfix like this (from v0.5.0 to v0.5.1):
+
+1. Branch from the latest release tag: `git switch -c fix/34-timer-reset v0.5.0`.
+2. Fix the bug with a test, update the version in `manifest.json`, `package.json` and `CHANGELOG.md`, and run `npm ci && npm test`.
+3. Tag that commit `v0.5.1` and release it, without the unfinished features on `main`.
+4. Merge `main` into the branch, resolve any conflicts, and open a pull request against `main` to bring the fix back.
+
+Exception: v0.4.1 and earlier have no tests and no release workflow. For a hotfix from one of them, check the fix by hand in step 2, run `npm run package` and create the GitHub Release yourself in step 3, and add the test in step 4, after merging `main`.
 
 ## 發布新版
 
-1. 更新 `manifest.json`、`package.json` 的版本號與 `CHANGELOG.md`，commit 後加上 tag `v<版本>`。
-2. `npm run package` 產生 `dist/leetcode-outlook-<版本>.zip`，附在 GitHub Release。
+1. 更新 `manifest.json`、`package.json` 的版本號，並在 `CHANGELOG.md` 加上 `## <版本> (<日期>)` 段落，合併到 `main`。
+2. 在該 commit 加上 tag 並推送：`git tag v<版本> && git push origin v<版本>`。
+
+GitHub Actions 會執行測試、打包，並發布附有 zip 的 GitHub Release，內容取自 `CHANGELOG.md` 的該版本段落。測試失敗、缺少該段落，或 tag 與兩個檔案的版本不符時，不會發布任何東西。
+`npm run package` 可在本機產生同樣的 `dist/leetcode-outlook-<版本>.zip`。
 
 ## 隱私與聲明
 
