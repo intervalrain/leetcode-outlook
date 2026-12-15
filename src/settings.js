@@ -5,6 +5,7 @@ globalThis.LCOSettings = (() => {
   const DEFAULTS = Object.freeze({
     enabled: true,
     theme: 'auto', // 'auto' | 'light' | 'dark'
+    language: 'auto', // 'auto' | 'zh' | 'en'
     tabDisguise: true,
     bossKey: true,
     autoComplete: true, // suggestions while typing; Ctrl+Space works either way

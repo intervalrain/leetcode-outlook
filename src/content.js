@@ -2,11 +2,13 @@
 
 // Wires settings, state and events together. Rendering lives in ui.js, network in api.js.
 (async () => {
-  const { LCOSettings: Settings, LCOApi: api, LCOUi: ui, LCOTimer: Timer, LCOSwitch: Switch } = globalThis;
+  const { LCOSettings: Settings, LCOApi: api, LCOUi: ui, LCOTimer: Timer, LCOSwitch: Switch, LCOI18n: I18n } = globalThis;
   if (!Settings.isActivePath()) return;
 
   const html = document.documentElement;
   const settings = await Settings.load();
+  const { t } = I18n;
+  I18n.use(settings.language);
   const systemDark = matchMedia('(prefers-color-scheme: dark)');
   const isDark = () => settings.theme === 'dark' || (settings.theme === 'auto' && systemDark.matches);
   let dark = isDark();
@@ -53,23 +55,26 @@
   // ---------- Folders ----------
   const isUnread = (p) => p.status !== 'ac';
   const isDaily = (p) => p.slug === state.daily?.slug;
-  const TAGS_PREVIEW = 12; // tag folders shown before "更多"
+  const TAGS_PREVIEW = 12; // tag folders shown before "More"
   const FOLDER_GROUPS = [
     {
-      title: '資料夾',
+      key: 'folders',
+      title: t('folders'),
       items: [
-        { key: 'inbox', name: '收件匣', icon: 'inbox', test: () => true, badge: isUnread },
-        { key: 'daily', name: '每日挑戰', icon: 'flag', test: isDaily, badge: (p) => isDaily(p) && isUnread(p) },
-        { key: 'unread', name: '未讀郵件', icon: 'unread', test: isUnread },
-        { key: 'drafts', name: '草稿', icon: 'draft', test: (p) => p.status === 'notac' },
-        { key: 'sent', name: '寄件備份', icon: 'sent', test: (p) => p.status === 'ac' },
+        { key: 'inbox', name: t('inbox'), title: t('inboxTitle'), icon: 'inbox', test: () => true, badge: isUnread },
+        { key: 'daily', name: t('daily'), title: t('dailyFolderTitle'), icon: 'flag', test: isDaily, badge: (p) => isDaily(p) && isUnread(p) },
+        { key: 'unread', name: t('unread'), title: t('unreadTitle'), icon: 'unread', test: isUnread },
+        { key: 'drafts', name: t('drafts'), title: t('draftsTitle'), icon: 'draft', test: (p) => p.status === 'notac' },
+        { key: 'sent', name: t('sent'), title: t('sentTitle'), icon: 'sent', test: (p) => p.status === 'ac' },
       ],
     },
     {
-      title: '分類',
+      key: 'categories',
+      title: t('categories'),
       items: ['Easy', 'Medium', 'Hard'].map((d) => ({
         key: d.toLowerCase(),
         name: d,
+        title: t('difficultyTitle', d),
         icon: 'folder',
         test: (p) => p.difficulty === d,
       })),
@@ -78,6 +83,7 @@
   const tagFolder = (slug) => ({
     key: `tag:${slug}`,
     name: state.tags?.names[slug] ?? slug,
+    title: t('tagTitle', state.tags?.names[slug] ?? slug),
     icon: 'tag',
     test: (p) => p.tags.includes(slug),
   });
@@ -116,11 +122,15 @@
     STATUS_TESTS[f.status](p) &&
     (!f.difficulty.length || f.difficulty.includes(p.difficulty)) &&
     // Like LeetCode, several tags mean "has all of them". Ignored until the tags have loaded.
-    (!f.tags.length || !state.tags || f.tags.every((t) => p.tags.includes(t))) &&
+    (!f.tags.length || !state.tags || f.tags.every((tag) => p.tags.includes(tag))) &&
     !(f.hidePaid && p.paid);
   const activeFilterCount = (f) =>
     (f.status !== 'all') + (f.difficulty.length > 0) + (f.tags.length > 0) + f.hidePaid + (f.sort !== 'id');
   const PAGE_SIZE = 100;
+  // Up to 0.4 the groups were saved by their Chinese title.
+  const OLD_GROUP_TITLES = { 資料夾: 'folders', 分類: 'categories', 標籤: 'tags' };
+  const loadCollapsed = () =>
+    new Set(JSON.parse(localStorage.getItem('lco:collapsed') || '[]').map((saved) => OLD_GROUP_TITLES[saved] ?? saved));
 
   // ---------- State ----------
   const slugFromPath = () => location.pathname.match(/^\/problems\/([^/]+)/)?.[1] ?? null;
@@ -139,13 +149,13 @@
     filters: loadFilters(),
     tags: null, // { bySlug, names } once loaded
     tagCounts: [], // [[tagSlug, count]], most common first
-    collapsed: new Set(JSON.parse(localStorage.getItem('lco:collapsed') || '[]')), // folder group titles
+    collapsed: loadCollapsed(), // folder group keys
     showAllTags: localStorage.getItem('lco:allTags') === '1',
     daily: null, // { date, slug }
   };
 
   // ---------- Mount ----------
-  const root = Object.assign(document.createElement('div'), { id: 'lco-root', innerHTML: ui.shell() });
+  const root = Object.assign(document.createElement('div'), { id: 'lco-root', lang: I18n.htmlLang(), innerHTML: ui.shell() });
   document.body.append(root);
   const $ = (selector) => root.querySelector(selector);
   const els = {
@@ -176,15 +186,16 @@
       const open = state.folder.startsWith('tag:') && state.folder.slice(4);
       if (open && !shown.some(([slug]) => slug === open)) shown.push(state.tagCounts.find(([slug]) => slug === open));
       groups.push({
-        title: '標籤',
+        key: 'tags',
+        title: t('tags'),
         items: shown.filter(Boolean).map(([slug, n]) => ({ ...tagFolder(slug), count: n })),
         more: state.tagCounts.length > TAGS_PREVIEW && {
           action: 'toggleTags',
-          label: state.showAllTags ? '較少' : `更多（${state.tagCounts.length - TAGS_PREVIEW}）`,
+          label: state.showAllTags ? t('fewer') : t('more', state.tagCounts.length - TAGS_PREVIEW),
         },
       });
     }
-    for (const g of groups) g.collapsed = state.collapsed.has(g.title);
+    for (const g of groups) g.collapsed = state.collapsed.has(g.key);
     els.folders.innerHTML = ui.folders(groups, state.folder);
   }
 
@@ -204,9 +215,8 @@
     const active = activeFilterCount(filters);
     state.shown = 0;
     els.title.textContent = els.title.title = folder.name;
-    els.count.textContent = `${state.visible.length} 封${active ? '（已篩選）' : ''}${
-      filters.tags.length && !state.tags ? '（標籤載入中）' : ''
-    }`;
+    els.count.textContent =
+      t('count', state.visible.length) + (active ? t('filtered') : '') + (filters.tags.length && !state.tags ? t('tagsLoading') : '');
     els.filterBadge.textContent = active || '';
     els.filterBtn.classList.toggle('is-active', active > 0);
     els.rows.scrollTop = 0;
@@ -218,7 +228,7 @@
     ui.row(p, {
       selected: p.slug === state.slug,
       daily: isDaily(p),
-      tags: p.tags.slice(0, 3).map((t) => state.tags?.names[t] ?? t),
+      tags: p.tags.slice(0, 3).map((tag) => state.tags?.names[tag] ?? tag),
     });
 
   function showMore() {
@@ -262,6 +272,7 @@
       dark,
       autoComplete: settings.autoComplete,
       vim: settings.vimMode,
+      phrases: t('editor'),
       onQuit: () => settings.bossKey && toggleBoss(),
       onChange: (code) => localStorage.setItem(draftKey(), code),
       onSubmit: () => judge('submit'),
@@ -343,7 +354,7 @@
 
   function renderThemeButton() {
     els.themeBtn.innerHTML = ui.themeIcon(dark);
-    els.themeBtn.title = dark ? '切換為淺色模式' : '切換為深色模式';
+    els.themeBtn.title = t(dark ? 'toLight' : 'toDark');
   }
 
   // Runs every second: update in place, since replacing the button mid-click would swallow the click.
@@ -352,7 +363,7 @@
     if (!time) return;
     els.timerText.textContent = ui.duration(time.ms);
     els.timer.classList.toggle('is-paused', !time.running);
-    els.timerToggle.title = time.running ? '暫停計時' : '繼續計時';
+    els.timerToggle.title = t(time.running ? 'pauseTimer' : 'resumeTimer');
   }
 
   function renderToggles() {
@@ -365,12 +376,12 @@
   }
 
   function showTab(name) {
-    root.querySelectorAll('.lco-tab').forEach((t) => t.classList.toggle('is-active', t.dataset.tab === name));
+    root.querySelectorAll('.lco-tab').forEach((tab) => tab.classList.toggle('is-active', tab.dataset.tab === name));
     root.querySelectorAll('.lco-ribbon').forEach((r) => r.classList.toggle('is-active', r.dataset.panel === name));
   }
 
-  function toggleGroup(title) {
-    if (!state.collapsed.delete(title)) state.collapsed.add(title);
+  function toggleGroup(key) {
+    if (!state.collapsed.delete(key)) state.collapsed.add(key);
     localStorage.setItem('lco:collapsed', JSON.stringify([...state.collapsed]));
     renderFolders();
   }
@@ -436,17 +447,17 @@
     toggleAutoComplete: () => Settings.save({ autoComplete: !settings.autoComplete }),
     toggleVim: () => Settings.save({ vimMode: !settings.vimMode }),
     toggleTheme() {
-      // An explicit choice from here; "跟隨系統" stays available in the toolbar popup.
+      // An explicit choice from here; "Follow the system" stays available in the toolbar popup.
       Settings.save({ theme: dark ? 'light' : 'dark' }); // onChange applies it, in every open tab
     },
     toggleTimer: () => timer.toggle(),
     resetTimer() {
-      if (confirm('要把這一題的計時歸零，重新開始嗎？')) timer.reset();
+      if (confirm(t('confirmResetTimer'))) timer.reset();
     },
     prev: () => step(-1),
     next: () => step(1),
     discard() {
-      if (!state.editor || !confirm('要捨棄這份草稿，還原成預設程式碼嗎？')) return;
+      if (!state.editor || !confirm(t('confirmDiscard'))) return;
       localStorage.removeItem(draftKey());
       state.editor.setValue(loadCode());
     },
@@ -541,7 +552,7 @@
   renderThemeButton();
   renderToggles();
   renderFolders();
-  els.title.textContent = '收件匣';
+  els.title.textContent = t('inbox');
   els.rows.innerHTML = `<li class="lco-list-state">${ui.loading()}</li>`;
   if (state.slug) openProblem(state.slug);
   else els.read.innerHTML = ui.empty();
@@ -602,14 +613,14 @@
     const counts = {};
     for (const p of state.problems) {
       p.tags = state.tags.bySlug[p.slug] ?? [];
-      for (const t of p.tags) counts[t] = (counts[t] ?? 0) + 1;
+      for (const tag of p.tags) counts[tag] = (counts[tag] ?? 0) + 1;
     }
     state.tagCounts = Object.entries(counts).sort((a, b) => b[1] - a[1]);
   }
 
   // ---------- Tab disguise ----------
   function disguiseTab() {
-    const TITLE = '郵件 - Outlook';
+    const TITLE = t('pageTitle');
     const ICON =
       'data:image/svg+xml,' +
       encodeURIComponent(

@@ -73,13 +73,14 @@
 
 ## 設定（點瀏覽器工具列的擴充功能圖示）
 
-啟用/停用、分頁偽裝（標題與圖示）、Esc 老闆鍵、主題（跟隨系統/淺色/深色）。另有編輯器的自動補全與 Vim 模式開關，在介面的「檢視」分頁也能切換。主題與編輯器設定即時套用，其他變更會自動重新整理分頁。
+啟用/停用、分頁偽裝（標題與圖示）、Esc 老闆鍵、主題（跟隨系統/淺色/深色）、語言（跟隨瀏覽器/繁體中文/English）。另有編輯器的自動補全與 Vim 模式開關，在介面的「檢視」分頁也能切換。主題與編輯器設定即時套用，其他變更會自動重新整理分頁。
 
 ## 架構
 
 ```
 editor/editor.js CodeMirror 6 設定（VS Code 配色、快捷鍵、語言對照），打包成 src/vendor/editor.bundle.js
 src/settings.js  設定預設值與讀寫（content script 與 popup 共用，唯一一份）
+src/i18n.js      所有介面文字，中英文各一份；新增文字時兩種語言都要加
 src/boot.js      document_start 同步執行：讀 localStorage 快取，在 <html> 加 class，避免原頁面閃現
 src/api.js       LeetCode 自家端點：/api/problems/all/、/graphql/（題目、標籤、每日挑戰）、interpret_solution、submit、check 輪詢
 src/ui.js        純函式渲染（資料 → HTML 字串），題目內容會先 sanitize

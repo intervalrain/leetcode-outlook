@@ -8,5 +8,5 @@ version=$(node -p "require('./manifest.json').version")
 zip_file="dist/leetcode-outlook-$version.zip"
 mkdir -p dist
 rm -f "$zip_file"
-zip -qr -X "$zip_file" LICENSE manifest.json icons popup src -x '*.DS_Store'
+zip -qr -X "$zip_file" LICENSE manifest.json _locales icons popup src -x '*.DS_Store'
 echo "$zip_file"

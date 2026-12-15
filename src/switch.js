@@ -3,6 +3,7 @@
 // Floating button (like iPhone's AssistiveTouch) that switches between the Outlook and the original look.
 // Tap to switch; drag to move. It snaps to the nearest side and remembers where it was left.
 globalThis.LCOSwitch = (() => {
+  const { t } = globalThis.LCOI18n;
   const KEY = 'lco:switch';
   const DRAG_THRESHOLD = 6; // px: less than this is a tap with a shaky finger
   const DEFAULT_POSITION = { side: 'right', y: 0.6 }; // y: 0 = top, 1 = bottom, so it survives a resize
@@ -24,11 +25,11 @@ globalThis.LCOSwitch = (() => {
 
   // enabled: whether the Outlook look is on now. isVisiblePath: pages where switching has an effect.
   function mount({ enabled, onToggle, isVisiblePath }) {
-    const label = enabled ? '切換為 LeetCode 原始外觀' : '切換為 Outlook 外觀';
+    const label = t(enabled ? 'toOriginal' : 'toOutlook');
     const button = Object.assign(document.createElement('button'), {
       id: 'lco-switch',
       type: 'button',
-      title: `${label}（可拖曳移動）`,
+      title: t('draggable', label),
       innerHTML: `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[enabled ? 'original' : 'outlook']}</svg>`,
     });
     button.setAttribute('aria-label', label);
