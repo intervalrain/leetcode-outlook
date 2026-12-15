@@ -118,7 +118,7 @@ globalThis.LCOApi = (() => {
         : await request(`${base}submit/`, payload);
 
     const id = started.interpret_id ?? started.submission_id;
-    if (!id) throw new Error(started.error || t('errorRejected'));
+    if (!id) throw Object.assign(new Error(started.error || t('errorRejected')), { refused: true });
 
     for (let i = 0; i < POLL_LIMIT; i++) {
       await sleep(POLL_INTERVAL_MS);

@@ -46,7 +46,7 @@ test('explains why the judge could not be reached', async () => {
   await assert.rejects(judge(reply({}, 403)), /登入/);
   await assert.rejects(judge(reply({}, 429)), /頻繁/);
   await assert.rejects(judge(reply({}, 500)), /HTTP 500/);
-  await assert.rejects(judge(reply({ error: 'Too long' })), /Too long/);
+  await assert.rejects(judge(reply({ error: 'Too long' })), { message: 'Too long', refused: true });
 });
 
 test('gives up when the judge never finishes', async () => {

@@ -61,11 +61,11 @@
       key: 'folders',
       title: t('folders'),
       items: [
-        { key: 'inbox', name: t('inbox'), icon: 'inbox', test: () => true, badge: isUnread },
-        { key: 'daily', name: t('daily'), icon: 'flag', test: isDaily, badge: (p) => isDaily(p) && isUnread(p) },
-        { key: 'unread', name: t('unread'), icon: 'unread', test: isUnread },
-        { key: 'drafts', name: t('drafts'), icon: 'draft', test: (p) => p.status === 'notac' },
-        { key: 'sent', name: t('sent'), icon: 'sent', test: (p) => p.status === 'ac' },
+        { key: 'inbox', name: t('inbox'), title: t('inboxTitle'), icon: 'inbox', test: () => true, badge: isUnread },
+        { key: 'daily', name: t('daily'), title: t('dailyFolderTitle'), icon: 'flag', test: isDaily, badge: (p) => isDaily(p) && isUnread(p) },
+        { key: 'unread', name: t('unread'), title: t('unreadTitle'), icon: 'unread', test: isUnread },
+        { key: 'drafts', name: t('drafts'), title: t('draftsTitle'), icon: 'draft', test: (p) => p.status === 'notac' },
+        { key: 'sent', name: t('sent'), title: t('sentTitle'), icon: 'sent', test: (p) => p.status === 'ac' },
       ],
     },
     {
@@ -74,6 +74,7 @@
       items: ['Easy', 'Medium', 'Hard'].map((d) => ({
         key: d.toLowerCase(),
         name: d,
+        title: t('difficultyTitle', d),
         icon: 'folder',
         test: (p) => p.difficulty === d,
       })),
@@ -82,6 +83,7 @@
   const tagFolder = (slug) => ({
     key: `tag:${slug}`,
     name: state.tags?.names[slug] ?? slug,
+    title: t('tagTitle', state.tags?.names[slug] ?? slug),
     icon: 'tag',
     test: (p) => p.tags.includes(slug),
   });
@@ -261,13 +263,20 @@
 
   // Test cases for Run, per problem. Only saved while they differ from the problem's examples.
   const casesKey = () => `lco:cases:${state.question.titleSlug}`;
-  const exampleCases = () => state.question.exampleTestcases ?? '';
+  const exampleCases = () => (state.question.exampleTestcases ?? '').replace(/\r\n/g, '\n');
   const loadCases = () => localStorage.getItem(casesKey()) ?? exampleCases();
 
   function saveCases(text) {
     if (text === exampleCases()) localStorage.removeItem(casesKey());
     else localStorage.setItem(casesKey(), text);
     $('#lco-cases-error').textContent = '';
+    markCases();
+  }
+
+  function markCases() {
+    const edited = $('#lco-cases').value !== exampleCases();
+    $('#lco-cases-mark').textContent = t(edited ? 'casesEdited' : 'casesExamples');
+    $('#lco-cases-mark').classList.toggle('is-edited', edited);
   }
 
   // Appends a case unless it is already there. Every case of a problem has the same number of lines.
@@ -284,7 +293,14 @@
 
   function showCases() {
     const input = $('#lco-cases');
-    if (input) input.value = loadCases(); // none in a locked premium question
+    if (!input) return; // locked premium question
+    input.value = loadCases();
+    markCases();
+  }
+
+  function openCases(open) {
+    $('#lco-cases-body').hidden = !open;
+    $('#lco-cases-attach').setAttribute('aria-expanded', open);
   }
 
   function mountEditor() {
@@ -343,6 +359,7 @@
     if (!question || code == null || state.busy) return;
     const cases = $('#lco-cases').value;
     if (kind === 'run' && !cases.trim()) {
+      openCases(true);
       $('#lco-cases-error').textContent = t('casesEmpty');
       $('#lco-cases').scrollIntoView({ block: 'center', behavior: 'smooth' });
       return;
@@ -362,9 +379,11 @@
       const solved = kind === 'submit' && result.status_msg === 'Accepted';
       if (solved) timer.finish(question.titleSlug, spent);
       show(ui.resultCard(kind, result, solved ? spent : null));
+      if (kind === 'run' && result.invalid_testcase && state.question === question) openCases(true);
       if (kind === 'submit') updateStatus(question.titleSlug, solved ? 'ac' : 'notac');
     } catch (err) {
       show(ui.errorCard(err.message));
+      if (kind === 'run' && err.refused && state.question === question) openCases(true);
     } finally {
       state.busy = false;
       root.classList.remove('is-busy');
@@ -489,6 +508,7 @@
     },
     prev: () => step(-1),
     next: () => step(1),
+    toggleCases: () => openCases($('#lco-cases-body').hidden),
     restoreCases() {
       $('#lco-cases').value = exampleCases();
       saveCases(exampleCases());
