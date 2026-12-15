@@ -284,7 +284,8 @@ html.lco-dark .lco-avatar { background: hsl(var(--hue, 210) 45% 24%); color: hsl
 .lco-spinner-sm { width: 14px; height: 14px; border-width: 2px; vertical-align: middle; }
 @keyframes lco-spin { to { transform: rotate(360deg); } }
 
-.lco-boss { display: none; }
+/* "div": the same class on <html> switches this on, and must not hide the page itself. */
+div.lco-boss { display: none; }
 html.lco-boss .lco-boss {
   position: absolute; inset: 48px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 4px; background: var(--bg); color: var(--subtle);
