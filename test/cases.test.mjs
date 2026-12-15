@@ -197,6 +197,7 @@ test('a failing case is added after the existing ones, used by run and remembere
 test('adding a case marks the attachment "Edited", unless it was there already', async () => {
   const mark = ({ $ }) => $('#lco-cases-mark').textContent;
   const added = await submitted(wrong('[3,3]\n6'));
+  assert.match(added.$(ADD).title, /test cases that Run uses/);
   assert.equal(mark(added), 'Examples');
   await added.click(ADD);
   assert.equal(mark(added), 'Edited');
