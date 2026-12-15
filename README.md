@@ -38,6 +38,7 @@ Dark theme and Vim mode:
 | Original look | A floating button, like AssistiveTouch on an iPhone, switches between Outlook and the original LeetCode. Drag it anywhere: it snaps to the left or right edge and stays there |
 | Custom test cases | The "Test cases.txt" attachment between the subject and the editor. It starts with the problem's examples. Edit them freely and "Run" uses them; the attachment is then marked "Edited". They are remembered per problem, and "Restore examples" brings the originals back. When a submission fails, "Add to test cases" in the judge's reply adds the failing case |
 | Past submissions | "Show earlier messages" above the editor. It loads only when opened, and lists your submissions from old to new. Open one to see its code, or to load that code into the editor and continue from it. It loads 20 at a time, and older ones on request |
+| Reviews | "To Do" in the left rail. Choose "Add to To Do" on a solved problem, and it comes back for review after 1, 3, 7, 14 and 30 days. The button shows how many are due today. Opening one from there starts again from the default code with a new solve time, and your earlier draft is kept. Accepted on a due problem schedules the next review. You can also postpone it a day or remove it |
 | Run / Submit | "Run" / "Send". The result arrives as a reply in the thread |
 
 ## Install
@@ -92,6 +93,7 @@ src/boot.js      runs synchronously at document_start: reads a localStorage cach
 src/api.js       LeetCode's own endpoints: /api/problems/all/, /graphql/ (problems, tags, daily challenge, past submissions), interpret_solution, submit, polling check
 src/ui.js        pure rendering (data → HTML string); problem statements are sanitized first
 src/timer.js     the stopwatch of each problem (localStorage); does not touch the DOM
+src/review.js    the schedule of reviews (localStorage); does not touch the DOM
 src/switch.js    the floating button: dragging, snapping, remembering its place; loaded in both looks
 src/content.js   state, event delegation, routing (replaceState), tab disguise
 src/outlook.css  styles; the rules that hide the original page hang under html.lco-on

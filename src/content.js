@@ -2,7 +2,7 @@
 
 // Wires settings, state and events together. Rendering lives in ui.js, network in api.js.
 (async () => {
-  const { LCOSettings: Settings, LCOApi: api, LCOUi: ui, LCOTimer: Timer, LCOSwitch: Switch, LCOI18n: I18n } = globalThis;
+  const { LCOSettings: Settings, LCOApi: api, LCOUi: ui, LCOTimer: Timer, LCOReview: reviews, LCOSwitch: Switch, LCOI18n: I18n } = globalThis;
   if (!Settings.isActivePath()) return;
 
   const html = document.documentElement;
@@ -138,10 +138,12 @@
     problems: [],
     visible: [], // problems in the current folder + search
     shown: 0, // rows rendered so far (list grows on scroll)
+    view: 'mail', // or 'todo': what the list shows
     folder: 'inbox',
     query: '',
     slug: slugFromPath(),
     question: null,
+    attempt: false, // the open problem is a review, with its own draft and solve time
     preferredLang: localStorage.getItem('lco:lang') || 'cpp',
     lang: null,
     editor: null, // LCOEditor instance for the open problem
@@ -171,6 +173,8 @@
     timer: $('#lco-timer'),
     timerToggle: $('#lco-timer-toggle'),
     timerText: $('#lco-timer-text'),
+    todoBtn: $('#lco-todo-btn'),
+    todoCount: $('#lco-todo-count'),
   };
   root.classList.toggle('is-folders-hidden', localStorage.getItem('lco:foldersHidden') === '1');
   mounted = true;
@@ -196,38 +200,72 @@
       });
     }
     for (const g of groups) g.collapsed = state.collapsed.has(g.key);
-    els.folders.innerHTML = ui.folders(groups, state.folder);
+    els.folders.innerHTML = ui.folders(groups, state.view === 'mail' && state.folder);
   }
 
-  function renderList() {
-    const folder = findFolder(state.folder);
+  const matchesQuery = (p) => {
     const query = state.query.trim().toLowerCase();
-    const filters = state.filters;
-    state.visible = state.problems.filter(
-      (p) =>
-        folder.test(p) &&
-        matchesFilters(p, filters) &&
-        (!query || p.id === query || p.title.toLowerCase().includes(query)),
-    );
-    const sort = SORTS[filters.sort];
-    if (sort) state.visible.sort(sort);
+    return !query || p.id === query || p.title.toLowerCase().includes(query);
+  };
+  const problemOf = (slug) => state.problems.find((p) => p.slug === slug);
 
-    const active = activeFilterCount(filters);
-    state.shown = 0;
+  function renderList() {
+    const todo = state.view === 'todo';
+    const folder = todo ? { name: t('todo') } : findFolder(state.folder);
     els.title.textContent = els.title.title = folder.name;
+    els.filterBtn.parentElement.hidden = todo;
+    if (!state.problems.length) return; // still loading, or failed: keep that message
+    const filters = state.filters;
+    if (todo) {
+      state.visible = reviews.due().map(problemOf).filter(Boolean).filter(matchesQuery);
+    } else {
+      state.visible = state.problems.filter((p) => folder.test(p) && matchesFilters(p, filters) && matchesQuery(p));
+      const sort = SORTS[filters.sort];
+      if (sort) state.visible.sort(sort);
+    }
+
+    const active = todo ? 0 : activeFilterCount(filters);
+    state.shown = 0;
     els.count.textContent =
-      t('count', state.visible.length) + (active ? t('filtered') : '') + (filters.tags.length && !state.tags ? t('tagsLoading') : '');
+      t('count', state.visible.length) + (active ? t('filtered') : '') + (!todo && filters.tags.length && !state.tags ? t('tagsLoading') : '');
     els.filterBadge.textContent = active || '';
     els.filterBtn.classList.toggle('is-active', active > 0);
     els.rows.scrollTop = 0;
-    els.rows.innerHTML = state.visible.length ? '' : `<li class="lco-list-state">${ui.emptyList()}</li>`;
+    els.rows.innerHTML = state.visible.length ? '' : `<li class="lco-list-state">${todo && !state.query.trim() ? ui.emptyTodo() : ui.emptyList()}</li>`;
     showMore();
+  }
+
+  function showView(view) {
+    state.view = view;
+    root.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('is-active', b.dataset.view === view));
+    closeFilterMenu();
+    renderFolders();
+    renderList();
+    markSelected();
+  }
+
+  // ---------- Reviews ----------
+  // Everything that shows the schedule. Call it after each change.
+  function renderReviews() {
+    const due = reviews.due().filter((slug) => !state.problems.length || problemOf(slug)).length;
+    els.todoCount.textContent = due || '';
+    els.todoBtn.setAttribute('aria-label', due ? `${t('todo')}: ${t('todoCount', due)}` : t('todo'));
+    const slug = state.question?.titleSlug;
+    els.read.querySelectorAll('[data-review]').forEach((el) => {
+      const entry = reviews.get(slug);
+      const solved = problemOf(slug)?.status === 'ac' || el.closest('.lco-result');
+      el.innerHTML = entry || solved ? ui.review(entry, reviews.isDue(slug)) : '';
+    });
+    if (state.view !== 'todo') return;
+    renderList();
+    markSelected();
   }
 
   const rowHtml = (p) =>
     ui.row(p, {
       selected: p.slug === state.slug,
       daily: isDaily(p),
+      review: state.view === 'todo' && reviews.get(p.slug)?.due,
       tags: p.tags.slice(0, 3).map((tag) => state.tags?.names[tag] ?? tag),
     });
 
@@ -257,10 +295,12 @@
   }
 
   // ---------- Reading pane ----------
-  const draftKey = (lang = state.lang) => `lco:draft:${state.question.titleSlug}:${lang}`;
+  // The draft of each language. A review has its own ones, so that the earlier drafts are kept.
+  const draftKey = (lang, attempt = state.attempt) => `lco:${attempt ? 'review' : 'draft'}:${state.question.titleSlug}:${lang}`;
+  const timerKey = () => (state.attempt ? `review:${state.question.titleSlug}` : state.question.titleSlug);
   const snippet = (lang) => state.question.codeSnippets?.find((s) => s.langSlug === lang);
   const snippetFor = (lang) => snippet(lang)?.code ?? '';
-  const loadCode = () => localStorage.getItem(draftKey()) ?? snippetFor(state.lang);
+  const loadCode = () => localStorage.getItem(draftKey(state.lang)) ?? snippetFor(state.lang);
 
   // Test cases for Run, per problem. Only saved while they differ from the problem's examples.
   const casesKey = () => `lco:cases:${state.question.titleSlug}`;
@@ -317,7 +357,7 @@
       vim: settings.vimMode,
       phrases: t('editor'),
       onQuit: () => settings.bossKey && toggleBoss(),
-      onChange: (code) => localStorage.setItem(draftKey(), code),
+      onChange: (code) => localStorage.setItem(draftKey(state.lang), code),
       onSubmit: () => judge('submit'),
       onRun: () => judge('run'),
     });
@@ -331,8 +371,22 @@
     state.editor?.setValue(loadCode());
   }
 
-  async function openProblem(slug) {
+  // A language with an earlier draft: the current one if possible.
+  const earlierLang = () =>
+    [state.lang, ...(state.question.codeSnippets ?? []).map((s) => s.langSlug)].find((lang) => localStorage.getItem(draftKey(lang, false)) != null);
+
+  // The first time in each review, forget what is left of the previous one.
+  function startAttempt() {
+    const { titleSlug, codeSnippets } = state.question;
+    if (!reviews.startAttempt(titleSlug)) return;
+    for (const { langSlug } of codeSnippets ?? []) localStorage.removeItem(draftKey(langSlug));
+    timer.forget(timerKey());
+  }
+
+  // review: opened from To Do
+  async function openProblem(slug, { review = false } = {}) {
     state.slug = slug;
+    state.attempt = review && reviews.isDue(slug);
     // replaceState, not pushState: a popstate would wake up LeetCode's own router underneath.
     history.replaceState(history.state, '', `/problems/${slug}/`);
     markSelected();
@@ -344,8 +398,9 @@
       const question = await api.getQuestion(slug);
       if (state.slug !== slug) return; // user moved on while loading
       state.question = question;
+      if (state.attempt) startAttempt();
       renderReading();
-      if (state.editor) timer.open(slug); // nothing to solve in a locked premium question
+      if (state.editor) timer.open(timerKey()); // nothing to solve in a locked premium question
     } catch (err) {
       if (state.slug === slug) els.read.innerHTML = ui.errorState(err.message);
     }
@@ -356,11 +411,12 @@
     state.lang = snippets.some((s) => s.langSlug === state.preferredLang)
       ? state.preferredLang
       : snippets[0]?.langSlug ?? null;
-    els.read.innerHTML = ui.reading(state.question, snippets, state.lang);
+    els.read.innerHTML = ui.reading(state.question, snippets, state.lang, state.attempt && (earlierLang() ? 'restorable' : 'fresh'));
     els.read.scrollTop = 0;
     state.history = { known: new Set(), next: undefined, loading: false };
     showCases();
     mountEditor();
+    renderReviews();
   }
 
   // Earlier submissions, newest page first. state.history.known holds the ids already on screen,
@@ -422,6 +478,7 @@
       return;
     }
 
+    const timed = timerKey();
     const spent = timer.elapsed(); // before judging, so the queue doesn't count
     state.busy = true;
     root.classList.add('is-busy');
@@ -439,10 +496,16 @@
     try {
       const result = await api.judge(kind, question, state.lang, code, cases, (id) => kind === 'submit' && inThread(id));
       const solved = kind === 'submit' && result.status_msg === 'Accepted';
-      if (solved) timer.finish(question.titleSlug, spent);
+      if (solved) {
+        timer.finish(timed, spent);
+        reviews.accept(question.titleSlug);
+      }
       show(ui.resultCard(kind, result, solved ? spent : null));
       if (kind === 'run' && result.invalid_testcase && state.question === question) openCases(true);
-      if (kind === 'submit') updateStatus(question.titleSlug, solved ? 'ac' : 'notac');
+      if (kind === 'submit') {
+        updateStatus(question.titleSlug, solved ? 'ac' : 'notac');
+        renderReviews();
+      }
     } catch (err) {
       show(ui.errorCard(err.message));
       if (kind === 'run' && err.refused && state.question === question) openCases(true);
@@ -455,7 +518,7 @@
   function step(delta) {
     const index = state.visible.findIndex((p) => p.slug === state.slug);
     const target = index < 0 ? state.visible[0] : state.visible[index + delta];
-    if (target) openProblem(target.slug);
+    if (target) openProblem(target.slug, { review: state.view === 'todo' });
   }
 
   function applyTheme() {
@@ -519,8 +582,12 @@
   }
 
   // ---------- Actions & events ----------
+  // The buttons are in a row of To Do, or on the open problem.
+  const reviewOf = (button) => button.closest('[data-slug]')?.dataset.slug ?? state.question.titleSlug;
+
   const actions = {
     random() {
+      if (state.view !== 'mail') showView('mail');
       const pool = state.visible.filter((p) => p.status !== 'ac' && !p.paid);
       const pick = pool[Math.floor(Math.random() * pool.length)];
       if (pick) openProblem(pick.slug);
@@ -546,6 +613,27 @@
     },
     toggleHint(button) {
       toggleRow(button, els.read.querySelector(`[data-hint-body="${button.dataset.hint}"]`));
+    },
+    addReview() {
+      reviews.add(state.question.titleSlug);
+      renderReviews();
+    },
+    postponeReview(button) {
+      reviews.postpone(reviewOf(button));
+      renderReviews();
+    },
+    removeReview(button) {
+      reviews.remove(reviewOf(button));
+      renderReviews();
+    },
+    // Leaves the attempt as it is: opening the problem from To Do continues it.
+    restoreDraft() {
+      const lang = earlierLang();
+      state.attempt = false;
+      $('#lco-attempt').remove();
+      $('#lco-lang').value = lang;
+      switchLanguage(lang);
+      timer.open(timerKey());
     },
     toggleHistory(button) {
       if (toggleRow(button, $('#lco-history-body')) && state.history.next === undefined) loadHistory();
@@ -602,25 +690,26 @@
     },
     discard() {
       if (!state.editor || !confirm(t('confirmDiscard'))) return;
-      localStorage.removeItem(draftKey());
+      localStorage.removeItem(draftKey(state.lang));
       state.editor.setValue(loadCode());
     },
   };
 
   root.addEventListener('click', (e) => {
     if (!e.target.closest('.lco-filter')) closeFilterMenu();
-    const target = e.target.closest('[data-folder], [data-group], [data-tab], [data-slug], [data-action]');
+    const target = e.target.closest('[data-folder], [data-group], [data-tab], [data-view], [data-slug], [data-action]');
     if (!target) return;
     if (target.dataset.folder) {
       state.folder = target.dataset.folder;
-      renderFolders();
-      renderList();
+      showView('mail');
+    } else if (target.dataset.view) {
+      showView(target.dataset.view);
     } else if (target.dataset.group) {
       toggleGroup(target.dataset.group);
     } else if (target.dataset.tab) {
       showTab(target.dataset.tab);
     } else if (target.dataset.slug) {
-      openProblem(target.dataset.slug);
+      openProblem(target.dataset.slug, { review: state.view === 'todo' });
     } else {
       actions[target.dataset.action]?.(target);
     }
@@ -705,6 +794,10 @@
   if (state.slug) openProblem(state.slug);
   else els.read.innerHTML = ui.empty();
 
+  // Reviews may become due overnight, or change in another tab.
+  renderReviews();
+  document.addEventListener('visibilitychange', () => document.hidden || renderReviews());
+
   // Tags and the daily challenge are extras: the inbox works without them.
   const tagsReady = loadTags().catch((err) => console.warn('[LeetCode Outlook] tags:', err));
   const dailyReady = api.getDaily().then(
@@ -723,6 +816,7 @@
   renderFolders();
   renderList();
   markSelected();
+  renderReviews(); // now it is known which problems are solved
 
   tagsReady.then(() => {
     if (!state.tags) return;

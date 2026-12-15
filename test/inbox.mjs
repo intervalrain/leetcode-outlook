@@ -10,16 +10,23 @@ export const sampleQuestion = (titleSlug, fields) => ({
 });
 
 // confirms: the answer to every confirmation. editor.doc and editor.lang: what the fake editor shows.
+// clock: { now: '2026-12-16T12:00' } sets the local time and can be changed later. solved: slugs of solved problems.
 // api: replaces functions of the fake LCOApi. storage: pass the same one again to imitate a page reload.
-export async function inbox({ slug = 'two-sum', browser = 'en-US', language = 'auto', storage = fakeStorage(), api = {}, confirms = false } = {}) {
+export async function inbox({ slug = 'two-sum', browser = 'en-US', language = 'auto', storage = fakeStorage(), api = {}, confirms = false, clock = null, solved = [] } = {}) {
+  class FakeDate extends Date {
+    constructor(...args) {
+      super(...(args.length ? args : [FakeDate.now()]));
+    }
+    static now = () => (clock ? new Date(clock.now).getTime() : Date.now());
+  }
   const { window } = new JSDOM('<!doctype html><html><head></head><body></body></html>', { url: `https://leetcode.com/problems/${slug}/` });
   window.HTMLElement.prototype.scrollIntoView = () => {};
-  const problem = (id, name, title) => ({ id, slug: name, title, difficulty: 'Easy', paid: true, status: null, acRate: 0.5 });
+  const problem = (id, name, title) => ({ id, slug: name, title, difficulty: 'Easy', paid: true, status: solved.includes(name) ? 'ac' : null, acRate: 0.5 });
   const asked = [];
   let editor;
   const context = load('src/settings.js', {
     window, document: window.document, history: window.history, MutationObserver: window.MutationObserver, CSS: { escape: String },
-    DOMParser: window.DOMParser, localStorage: storage, setTimeout, clearTimeout, setInterval: () => 1, clearInterval() {}, innerWidth: 1280, innerHeight: 800,
+    DOMParser: window.DOMParser, localStorage: storage, Date: FakeDate, setTimeout, clearTimeout, setInterval: () => 1, clearInterval() {}, innerWidth: 1280, innerHeight: 800,
     navigator: { language: browser }, location: { pathname: `/problems/${slug}/`, reload() {} },
     confirm: (question) => (asked.push(question), confirms),
     matchMedia: () => ({ matches: false, addEventListener() {} }),
@@ -36,11 +43,11 @@ export async function inbox({ slug = 'two-sum', browser = 'en-US', language = 'a
       ...api,
     },
   });
-  for (const file of ['src/ui.js', 'src/timer.js', 'src/switch.js', 'src/content.js']) context.run(file);
+  for (const file of ['src/ui.js', 'src/timer.js', 'src/review.js', 'src/switch.js', 'src/content.js']) context.run(file);
   await settle();
   const $ = (selector) => window.document.querySelector(selector);
   return {
-    window, $, asked, storage, editor,
+    window, $, asked, storage, editor, editorOptions: () => editor, // the latest one: each problem mounts its own
     async click(selector) {
       $(selector).click();
       await settle();

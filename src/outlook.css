@@ -136,6 +136,13 @@ html.lco-dark .lco-avatar { background: hsl(var(--hue, 210) 45% 24%); color: hsl
 .lco-rail button.is-active::before { content: ''; position: absolute; left: -4px; width: 3px; height: 20px; border-radius: 2px; background: var(--accent); }
 .lco-rail .lco-icon { width: 20px; height: 20px; }
 
+.lco-rail-count {
+  position: absolute; top: 2px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
+  background: var(--bad); color: #fff; font-size: 11px; font-weight: 600; line-height: 16px; text-align: center;
+}
+html.lco-dark .lco-rail-count { color: #0a0a0a; }
+.lco-rail-count:empty { display: none; }
+
 /* ---------- Folder pane ---------- */
 .lco-folders { min-height: 0; overflow: auto; }
 #lco-root .lco-folder-group { width: 100%; height: 32px; margin-top: 4px; padding: 0 6px; border-radius: 4px; font-weight: 600; }
@@ -246,6 +253,15 @@ html.lco-dark .lco-avatar { background: hsl(var(--hue, 210) 45% 24%); color: hsl
   background: var(--code-bg); font: 13px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .lco-mail-body pre code { padding: 0; background: none; }
+
+/* Reviews: on the open problem, on an Accepted reply and in the rows of To Do */
+.lco-review { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; }
+.lco-review:empty { display: none; }
+#lco-root .lco-review .lco-secondary, .lco-attempt .lco-secondary { height: 28px; background: var(--pane); font-size: 13px; }
+#lco-root .lco-review .lco-secondary:hover { background: var(--hover); }
+.lco-row .lco-review { margin-top: 6px; }
+.lco-attempt { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; padding: 8px 12px; border-radius: 4px; background: var(--tint); font-size: 13px; }
+.lco-attempt .lco-secondary { flex: none; }
 
 /* Attachments (LeetCode's hints) */
 .lco-attachments { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }

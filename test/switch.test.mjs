@@ -133,7 +133,7 @@ async function start(enabled) {
     },
     LCOApi: { listProblems: async () => [], listTags: async () => ({ bySlug: {}, names: {} }), getDaily: async () => ({}) },
   });
-  for (const file of ['src/ui.js', 'src/timer.js', 'src/switch.js', 'src/content.js']) context.run(file);
+  for (const file of ['src/ui.js', 'src/timer.js', 'src/review.js', 'src/switch.js', 'src/content.js']) context.run(file);
   await new Promise((resolve) => setTimeout(resolve, 20));
   return { window, calls, html: window.document.documentElement, button: window.document.querySelector('#lco-switch') };
 }

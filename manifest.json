@@ -20,7 +20,7 @@
     {
       "matches": ["https://leetcode.com/problemset*", "https://leetcode.com/problems/*"],
       "run_at": "document_idle",
-      "js": ["src/vendor/editor.bundle.js", "src/i18n.js", "src/api.js", "src/ui.js", "src/timer.js", "src/switch.js", "src/content.js"]
+      "js": ["src/vendor/editor.bundle.js", "src/i18n.js", "src/api.js", "src/ui.js", "src/timer.js", "src/review.js", "src/switch.js", "src/content.js"]
     }
   ]
 }
