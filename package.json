@@ -1,9 +1,10 @@
 {
   "name": "leetcode-outlook",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "scripts": {
-    "build": "esbuild editor/editor.js --bundle --minify --format=iife --legal-comments=none --outfile=src/vendor/editor.bundle.js"
+    "build": "esbuild editor/editor.js --bundle --minify --format=iife --legal-comments=none --outfile=src/vendor/editor.bundle.js && node scripts/licenses.mjs",
+    "package": "scripts/package.sh"
   },
   "devDependencies": {
     "@codemirror/autocomplete": "^6.20.4",
