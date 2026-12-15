@@ -2,7 +2,7 @@
 
 // Wires settings, state and events together. Rendering lives in ui.js, network in api.js.
 (async () => {
-  const { LCOSettings: Settings, LCOApi: api, LCOUi: ui, LCOTimer: Timer } = globalThis;
+  const { LCOSettings: Settings, LCOApi: api, LCOUi: ui, LCOTimer: Timer, LCOSwitch: Switch } = globalThis;
   if (!Settings.isActivePath()) return;
 
   const html = document.documentElement;
@@ -30,11 +30,21 @@
     },
   };
   Settings.onChange((changes) => {
-    if (!mounted || Object.keys(changes).some((k) => !LIVE[k])) return location.reload();
+    if (!mounted || Object.keys(changes).some((k) => !LIVE[k])) {
+      // boot.js reads this cache before the first paint: update it now, or the old look flashes first.
+      if (changes.enabled) settings.enabled = changes.enabled.newValue;
+      writeBootCache();
+      return location.reload();
+    }
     for (const [key, { newValue }] of Object.entries(changes)) {
       settings[key] = newValue;
       LIVE[key]();
     }
+  });
+  Switch.mount({
+    enabled: settings.enabled,
+    onToggle: () => Settings.save({ enabled: !settings.enabled }), // onChange reloads, in every open tab
+    isVisiblePath: () => Settings.isActivePath(),
   });
   if (!settings.enabled) return;
   systemDark.addEventListener('change', () => mounted && settings.theme === 'auto' && applyTheme());
