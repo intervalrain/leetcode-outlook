@@ -151,6 +151,9 @@ globalThis.LCOI18n = (() => {
     historyOlderTitle: '載入前 20 次提交',
     pastTitle: '顯示或隱藏這次提交的程式碼',
     pastFailed: '無法載入程式碼。',
+    useCode: '載入編輯器',
+    useCodeTitle: '把這份程式碼放進編輯器，接著修改',
+    confirmUseCode: (lang) => `你的 ${lang} 草稿和這份程式碼不同，要取代草稿嗎？`,
     retry: '重試',
     retryTitle: '再載入一次',
 
@@ -354,6 +357,9 @@ globalThis.LCOI18n = (() => {
     historyOlderTitle: 'Load the 20 submissions before these',
     pastTitle: 'Show or hide the code of this submission',
     pastFailed: 'The code could not be loaded.',
+    useCode: 'Load into the editor',
+    useCodeTitle: 'Put this code in the editor and continue from it',
+    confirmUseCode: (lang) => `Your ${lang} draft differs from this code. Replace the draft?`,
     retry: 'Try again',
     retryTitle: 'Load it once more',
 
