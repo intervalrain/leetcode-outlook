@@ -16,6 +16,10 @@ html.lco-on body > :not(#lco-root) { display: none !important; }
   --shadow: 0 0 2px rgba(0, 0, 0, .12), 0 1px 2px rgba(0, 0, 0, .14);
   --mono: Consolas, 'Cascadia Mono', 'SFMono-Regular', Menlo, 'Courier New', monospace;
 
+  /* LeetCode's own tokens, used by .example-block and by inline styles in statements. They follow
+     LeetCode's theme, not ours, so pin them here or examples turn white on white (or black on black). */
+  --text-secondary: var(--text); --border-tertiary: var(--line);
+
   color-scheme: light; /* native controls and scrollbars follow the theme */
   position: fixed; inset: 0; z-index: 2147483647;
   display: grid; grid-template: 48px 40px auto minmax(0, 1fr) / 48px minmax(0, 1fr);
