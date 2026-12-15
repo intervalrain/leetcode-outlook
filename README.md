@@ -85,6 +85,22 @@ src/outlook.css  樣式；隱藏原頁面的規則掛在 html.lco-on 底下
 
 所有請求都是同源呼叫 LeetCode 本身，使用你已登入的 session，不會送到其他地方。
 
+## 貢獻流程 / Contributing
+
+本專案採用 [GitHub Flow](https://docs.github.com/en/get-started/using-github/github-flow)，`main` 是唯一的長期分支。
+
+1. 從 `main` 開一個短期分支，命名為 `<類型>/<issue 編號>-<簡短說明>`，例如 `feat/12-custom-test-cases`、`fix/34-timer-reset`。
+2. 一個 PR 只處理一張 issue，並附上對應的測試。
+3. 對 `main` 發 PR，以 squash 合併成一個 commit。
+4. 版本號為 `{major}.{minor}.{fix}`，以 tag 發布；第三碼只用於修正。`main` 上已有未完成的功能時，hotfix 從最新的 release tag 開分支，發布後再把修正合回 `main`。
+
+This project follows [GitHub Flow](https://docs.github.com/en/get-started/using-github/github-flow). `main` is the only permanent branch.
+
+1. Create a short-lived branch from `main`, named `<type>/<issue number>-<short description>`, such as `feat/12-custom-test-cases` or `fix/34-timer-reset`.
+2. Cover one issue per pull request, and include its tests.
+3. Open the pull request against `main`. It is squashed into a single commit when merged.
+4. Versions are `{major}.{minor}.{fix}` and are released from tags. The third number is only for fixes. If `main` already has unfinished features, a hotfix branches from the latest release tag, and the fix is brought back to `main` after the release.
+
 ## 發布新版
 
 1. 更新 `manifest.json`、`package.json` 的版本號與 `CHANGELOG.md`，commit 後加上 tag `v<版本>`。
