@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 (2026-12-16)
 
 - 移除：不再支援 leetcode.cn，只支援 leetcode.com。leetcode.com 上的草稿、解題時間與設定都會保留
 - 新增：歷次提交紀錄，點開「顯示較早的郵件」可查看以前的提交與程式碼
