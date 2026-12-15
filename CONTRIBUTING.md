@@ -49,7 +49,8 @@ Good to know:
 
 - Tests never contact LeetCode. `test/load.mjs` loads a file from `src/` with fake globals; see `test/api.test.mjs` for fake responses.
 - The code in `src/` runs as it is, without a build step. Only after changing `editor/editor.js`, run `npm run build` and commit the new files in `src/vendor/`.
-- The README describes what each file does, under "架構".
+- [README.md](README.md#architecture) describes what each file does.
+- The README exists in English (`README.md`) and Traditional Chinese (`README.zh-TW.md`). Change both. Pictures are in `docs/en/` and `docs/zh-TW/`, and show sample data only.
 - Also try the change on the real site, in the light and the dark theme.
 
 ## 5. Commit

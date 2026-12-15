@@ -46,5 +46,5 @@ test('only the changelog still names the Chinese site', () => {
   const site = ['leetcode', 'cn'].join('.');
   const files = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' }).split('\0').filter((f) => f && existsSync(new URL(f, root)));
   assert.deepEqual(files.filter((f) => read(f).includes(site)), ['CHANGELOG.md']);
-  for (const file of ['README.md', 'PRIVACY.md']) assert.match(read(file), /leetcode\.com/, file);
+  for (const file of ['README.md', 'README.zh-TW.md', 'PRIVACY.md']) assert.match(read(file), /leetcode\.com/, file);
 });
