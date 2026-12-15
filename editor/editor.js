@@ -121,7 +121,7 @@ const vimMode = (on) => (on ? vim({ status: true }) : []);
 
 function create(
   parent,
-  { doc = '', lang, dark = false, autoComplete = true, vim: vimOn = false, onChange, onSubmit, onRun, onQuit } = {},
+  { doc = '', lang, dark = false, autoComplete = true, vim: vimOn = false, phrases = {}, onChange, onSubmit, onRun, onQuit } = {},
 ) {
   const language = new Compartment();
   const completing = new Compartment();
@@ -133,6 +133,7 @@ function create(
     state: EditorState.create({
       doc,
       extensions: [
+        EditorState.phrases.of(phrases),
         // App shortcuts win over the editor's own (Mod-Enter would otherwise insert a blank line).
         Prec.highest(keymap.of([
           { key: 'Mod-Enter', run: run(onSubmit) },

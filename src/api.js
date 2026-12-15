@@ -3,6 +3,7 @@
 // Thin client for LeetCode's own endpoints. Same-origin requests with the user's session;
 // nothing is sent anywhere else.
 globalThis.LCOApi = (() => {
+  const { t } = globalThis.LCOI18n;
   const isCN = location.hostname.endsWith('leetcode.cn');
   const DIFFICULTY = [null, 'Easy', 'Medium', 'Hard'];
   const POLL_INTERVAL_MS = 1000;
@@ -18,8 +19,8 @@ globalThis.LCOApi = (() => {
       headers: { 'content-type': 'application/json', 'x-csrftoken': csrfToken() },
       body: body && JSON.stringify(body),
     });
-    if (res.status === 403) throw new Error('沒有權限，請確認已登入 LeetCode');
-    if (res.status === 429) throw new Error('請求太頻繁，請稍後再試');
+    if (res.status === 403) throw new Error(t('errorForbidden'));
+    if (res.status === 429) throw new Error(t('errorTooMany'));
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.json();
   }
@@ -53,7 +54,7 @@ globalThis.LCOApi = (() => {
     const { data, errors } = await request('/graphql/', { query: QUESTION_QUERY, variables: { titleSlug } });
     if (errors?.length) throw new Error(errors[0].message);
     const q = data?.question;
-    if (!q) throw new Error('找不到這封郵件');
+    if (!q) throw new Error(t('errorNotFound'));
     return { ...q, title: q.translatedTitle || q.title, content: q.translatedContent || q.content };
   }
 
@@ -86,9 +87,9 @@ globalThis.LCOApi = (() => {
     const bySlug = {};
     const names = {};
     for (const q of pages.flatMap((p) => p.questions)) {
-      bySlug[q.titleSlug] = q.topicTags.map((t) => {
-        names[t.slug] = t.nameTranslated || t.name;
-        return t.slug;
+      bySlug[q.titleSlug] = q.topicTags.map((tag) => {
+        names[tag.slug] = tag.nameTranslated || tag.name;
+        return tag.slug;
       });
     }
     return { bySlug, names };
@@ -103,7 +104,7 @@ globalThis.LCOApi = (() => {
     const { data, errors } = await request('/graphql/', { query: DAILY_QUERY });
     if (errors?.length) throw new Error(errors[0].message);
     const record = isCN ? data?.todayRecord?.[0] : data?.activeDailyCodingChallengeQuestion;
-    if (!record?.question) throw new Error('今天沒有每日挑戰');
+    if (!record?.question) throw new Error(t('errorNoDaily'));
     return { date: record.date, slug: record.question.titleSlug };
   }
 
@@ -117,14 +118,14 @@ globalThis.LCOApi = (() => {
         : await request(`${base}submit/`, payload);
 
     const id = started.interpret_id ?? started.submission_id;
-    if (!id) throw new Error(started.error || 'Judge 拒絕了這次請求');
+    if (!id) throw new Error(started.error || t('errorRejected'));
 
     for (let i = 0; i < POLL_LIMIT; i++) {
       await sleep(POLL_INTERVAL_MS);
       const result = await request(`/submissions/detail/${id}/check/`);
       if (result.state === 'SUCCESS') return result;
     }
-    throw new Error('Judge 逾時，請稍後再試');
+    throw new Error(t('errorTimeout'));
   }
 
   return { listProblems, listTags, getDaily, getQuestion, judge };

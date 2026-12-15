@@ -5,11 +5,13 @@ import vm from 'node:vm';
 
 export const root = new URL('../', import.meta.url);
 
+// The texts come first, as in Chrome. The browser is in Chinese unless the test says otherwise.
 export function load(file, globals = {}) {
-  const context = vm.createContext({ console, ...globals });
+  const context = vm.createContext({ console, navigator: { language: 'zh-TW' }, ...globals });
   // For scripts that build on each other: run(file) loads one more into the same page.
   context.run = (name) => void vm.runInContext(readFileSync(new URL(name, root), 'utf8'), context, { filename: name });
-  context.run(file);
+  context.run('src/i18n.js');
+  if (file !== 'src/i18n.js') context.run(file);
   return context;
 }
 

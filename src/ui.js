@@ -2,6 +2,7 @@
 
 // Pure render functions: data in, HTML string out. No state, no events.
 globalThis.LCOUi = (() => {
+  const { t } = globalThis.LCOI18n;
   const ICONS = {
     grid: '<path d="M5 5h2v2H5zM11 5h2v2h-2zM17 5h2v2h-2zM5 11h2v2H5zM11 11h2v2h-2zM17 11h2v2h-2zM5 17h2v2H5zM11 17h2v2h-2zM17 17h2v2h-2z"/>',
     mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
@@ -46,7 +47,7 @@ globalThis.LCOUi = (() => {
   const initials = (title) =>
     title.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   const avatar = (text, seed = text) => `<span class="lco-avatar" style="--hue:${hue(seed)}">${esc(text)}</span>`;
-  const now = () => new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+  const now = () => new Date().toLocaleTimeString(t('locale'), { hour: '2-digit', minute: '2-digit' });
   // 754000 -> "12:34", from one hour on "1:02:03"
   function duration(ms) {
     const total = Math.floor(ms / 1000);
@@ -55,7 +56,7 @@ globalThis.LCOUi = (() => {
     const rest = `${pad(Math.floor(total / 60) % 60)}:${pad(total % 60)}`;
     return hours ? `${hours}:${rest}` : rest;
   }
-  const STATUS_TEXT = { ac: '已回覆', notac: '草稿' };
+  const STATUS_TEXT = { ac: 'statusReplied', notac: 'statusDraft' };
 
   // Problem statements come from LeetCode itself, but strip anything executable anyway.
   function sanitize(html) {
@@ -71,53 +72,53 @@ globalThis.LCOUi = (() => {
 
   const shell = () => `
     <header class="lco-top">
-      <button class="lco-top-btn" title="應用程式">${icon('grid')}</button>
+      <button class="lco-top-btn" title="${t('apps')}">${icon('grid')}</button>
       <span class="lco-brand">Outlook</span>
-      <label class="lco-search">${icon('search')}<input id="lco-search" type="search" placeholder="搜尋" autocomplete="off"></label>
+      <label class="lco-search">${icon('search')}<input id="lco-search" type="search" placeholder="${t('search')}" autocomplete="off"></label>
       <div class="lco-top-right">
         <button class="lco-top-btn" id="lco-theme-btn" data-action="toggleTheme"></button>
-        <button class="lco-top-btn" data-tab="view" title="設定">${icon('settings')}</button>
-        <span class="lco-avatar lco-avatar-me">我</span>
+        <button class="lco-top-btn" data-tab="view" title="${t('settings')}">${icon('settings')}</button>
+        <span class="lco-avatar lco-avatar-me">${t('me')}</span>
       </div>
     </header>
     <nav class="lco-rail">
-      <button class="is-active" title="郵件">${icon('mail')}</button>
-      <button title="行事曆">${icon('calendar')}</button>
-      <button title="人員">${icon('people')}</button>
-      <button title="待辦事項">${icon('todo')}</button>
+      <button class="is-active" title="${t('mail')}">${icon('mail')}</button>
+      <button title="${t('calendar')}">${icon('calendar')}</button>
+      <button title="${t('people')}">${icon('people')}</button>
+      <button title="${t('todo')}">${icon('todo')}</button>
     </nav>
     <div class="lco-tabs">
-      <button class="lco-menu-btn" data-action="toggleFolders" title="隱藏或顯示資料夾窗格" aria-label="隱藏或顯示資料夾窗格">${icon('menu')}</button>
-      <button class="lco-tab is-active" data-tab="home">常用</button>
-      <button class="lco-tab" data-tab="view">檢視</button>
-      <button class="lco-tab" data-tab="help">說明</button>
+      <button class="lco-menu-btn" data-action="toggleFolders" title="${t('toggleFoldersTitle')}" aria-label="${t('toggleFoldersTitle')}">${icon('menu')}</button>
+      <button class="lco-tab is-active" data-tab="home">${t('home')}</button>
+      <button class="lco-tab" data-tab="view">${t('view')}</button>
+      <button class="lco-tab" data-tab="help">${t('help')}</button>
       <div class="lco-timer" id="lco-timer" hidden>
         <button id="lco-timer-toggle" data-action="toggleTimer">${icon('pause')}${icon('play')}<span id="lco-timer-text"></span></button>
-        <button data-action="resetTimer" title="重新計時" aria-label="重新計時">${icon('reset')}</button>
+        <button data-action="resetTimer" title="${t('resetTimer')}" aria-label="${t('resetTimer')}">${icon('reset')}</button>
       </div>
     </div>
     <div class="lco-ribbon is-active" data-panel="home">
-      <button class="lco-primary" data-action="random" title="隨機開啟一封未讀郵件">${icon('new')}新郵件</button>
+      <button class="lco-primary" data-action="random" title="${t('newMailTitle')}">${icon('new')}${t('newMail')}</button>
       <span class="lco-sep"></span>
-      <button data-action="daily" title="開啟今天的每日挑戰">${icon('flag')}每日挑戰</button>
+      <button data-action="daily" title="${t('dailyTitle')}">${icon('flag')}${t('daily')}</button>
       <span class="lco-sep"></span>
-      <button data-action="reply">${icon('reply')}回覆</button>
-      <button data-action="run" title="Ctrl+'">${icon('play')}測試</button>
-      <button data-action="submit" title="Ctrl+Enter">${icon('sent')}傳送</button>
+      <button data-action="reply">${icon('reply')}${t('reply')}</button>
+      <button data-action="run" title="Ctrl+'">${icon('play')}${t('run')}</button>
+      <button data-action="submit" title="Ctrl+Enter">${icon('sent')}${t('submit')}</button>
       <span class="lco-sep"></span>
-      <button data-action="prev">${icon('up')}上一封</button>
-      <button data-action="next">${icon('down')}下一封</button>
+      <button data-action="prev">${icon('up')}${t('previous')}</button>
+      <button data-action="next">${icon('down')}${t('next')}</button>
     </div>
     <div class="lco-ribbon" data-panel="view">
-      <button data-action="toggleFolders">${icon('pane')}資料夾窗格</button>
-      <button data-action="toggleTheme">${icon('moon')}深色／淺色</button>
+      <button data-action="toggleFolders">${icon('pane')}${t('folderPane')}</button>
+      <button data-action="toggleTheme">${icon('moon')}${t('darkOrLight')}</button>
       <span class="lco-sep"></span>
-      <button data-action="toggleAutoComplete" data-setting="autoComplete" title="打字時自動跳出建議（關閉後仍可按 Ctrl+Space，Mac 也可按 Option+I）">${icon('suggest')}自動補全</button>
-      <button data-action="toggleVim" data-setting="vimMode" title="編輯器使用 Vim 按鍵">${icon('keyboard')}Vim 模式</button>
+      <button data-action="toggleAutoComplete" data-setting="autoComplete" title="${t('autoCompleteTitle')}">${icon('suggest')}${t('autoComplete')}</button>
+      <button data-action="toggleVim" data-setting="vimMode" title="${t('vimModeTitle')}">${icon('keyboard')}${t('vimMode')}</button>
     </div>
     <div class="lco-ribbon lco-help" data-panel="help">
-      <span><kbd>Ctrl+Enter</kbd>傳送</span><span><kbd>Ctrl+'</kbd>測試</span><span><kbd>Ctrl+F</kbd>尋找</span>
-      <span><kbd>Ctrl+Space</kbd>建議</span><span><kbd>Esc</kbd>離開編輯器／清空畫面</span><span><kbd>:q</kbd>清空畫面（Vim）</span>
+      <span><kbd>Ctrl+Enter</kbd>${t('submit')}</span><span><kbd>Ctrl+'</kbd>${t('run')}</span><span><kbd>Ctrl+F</kbd>${t('helpFind')}</span>
+      <span><kbd>Ctrl+Space</kbd>${t('helpSuggest')}</span><span><kbd>Esc</kbd>${t('helpEscape')}</span><span><kbd>:q</kbd>${t('helpQuit')}</span>
     </div>
     <div class="lco-main">
       <nav class="lco-folders" id="lco-folders"></nav>
@@ -125,7 +126,7 @@ globalThis.LCOUi = (() => {
         <div class="lco-list-head">
           <span id="lco-folder-title"></span><span id="lco-list-count"></span>
           <div class="lco-filter">
-            <button class="lco-filter-btn" id="lco-filter-btn" data-action="toggleFilter" title="篩選與排序" aria-label="篩選與排序">
+            <button class="lco-filter-btn" id="lco-filter-btn" data-action="toggleFilter" title="${t('filterAndSort')}" aria-label="${t('filterAndSort')}">
               <span class="lco-filter-badge" id="lco-filter-badge"></span>${icon('filter')}
             </button>
             <div class="lco-filter-menu" id="lco-filter-menu"></div>
@@ -135,13 +136,13 @@ globalThis.LCOUi = (() => {
       </section>
       <article class="lco-read" id="lco-read"></article>
     </div>
-    <div class="lco-boss">${icon('inbox')}<p>這裡空空如也</p><small>沒有可顯示的項目</small></div>`;
+    <div class="lco-boss">${icon('inbox')}<p>${t('nothingHere')}</p><small>${t('nothingToShow')}</small></div>`;
 
   const folders = (groups, activeKey) =>
     groups
       .map(
         (group) => `
-      <button class="lco-folder-group" data-group="${esc(group.title)}" aria-expanded="${!group.collapsed}">${icon(group.collapsed ? 'right' : 'down')}${esc(group.title)}</button>
+      <button class="lco-folder-group" data-group="${esc(group.key)}" aria-expanded="${!group.collapsed}">${icon(group.collapsed ? 'right' : 'down')}${esc(group.title)}</button>
       ${group.collapsed ? '' : group.items
         .map(
           (f) => `
@@ -161,25 +162,25 @@ globalThis.LCOUi = (() => {
       <div class="lco-row-main">
         <div class="lco-row-line">
           <span class="lco-from">LeetCode #${esc(p.id)}</span>
-          <span class="lco-meta">${daily ? `<span class="lco-flag" title="每日挑戰">${icon('flag')}</span>` : ''}${p.paid ? icon('lock') : ''}${esc(p.difficulty)}</span>
+          <span class="lco-meta">${daily ? `<span class="lco-flag" title="${t('daily')}">${icon('flag')}</span>` : ''}${p.paid ? icon('lock') : ''}${esc(p.difficulty)}</span>
         </div>
         <div class="lco-subject">${esc(p.title)}</div>
-        <div class="lco-preview">${STATUS_TEXT[p.status] ?? '未讀'} · 通過率 ${(p.acRate * 100).toFixed(1)}%</div>
-        ${tags.length ? `<div class="lco-row-tags">${tags.map((t) => `<span class="lco-tag">${esc(t)}</span>`).join('')}</div>` : ''}
+        <div class="lco-preview">${t('preview', t(STATUS_TEXT[p.status] ?? 'statusUnread'), (p.acRate * 100).toFixed(1))}</div>
+        ${tags.length ? `<div class="lco-row-tags">${tags.map((tag) => `<span class="lco-tag">${esc(tag)}</span>`).join('')}</div>` : ''}
       </div>
     </li>`;
 
   const compose = (q, snippets, lang) => `
     <div class="lco-card lco-compose">
       <div class="lco-compose-bar">
-        <button class="lco-primary" data-action="submit" title="Ctrl+Enter">${icon('sent')}傳送</button>
-        <button class="lco-secondary" data-action="run" title="Ctrl+'">${icon('play')}測試</button>
-        <select id="lco-lang" title="語言">
+        <button class="lco-primary" data-action="submit" title="Ctrl+Enter">${icon('sent')}${t('submit')}</button>
+        <button class="lco-secondary" data-action="run" title="Ctrl+'">${icon('play')}${t('run')}</button>
+        <select id="lco-lang" title="${t('language')}">
           ${snippets.map((s) => `<option value="${esc(s.langSlug)}" ${s.langSlug === lang ? 'selected' : ''}>${esc(s.lang)}</option>`).join('')}
         </select>
-        <button class="lco-ghost" data-action="discard" title="捨棄草稿" aria-label="捨棄草稿">${icon('trash')}</button>
+        <button class="lco-ghost" data-action="discard" title="${t('discard')}" aria-label="${t('discard')}">${icon('trash')}</button>
       </div>
-      <div class="lco-field"><span class="lco-field-name">收件者</span><span class="lco-pill">${avatar('J', 'submit')}LeetCode Judge</span></div>
+      <div class="lco-field"><span class="lco-field-name">${t('toField')}</span><span class="lco-pill">${avatar('J', 'submit')}LeetCode Judge</span></div>
       <div class="lco-field">RE: ${esc(q.title)}</div>
       <div id="lco-code" class="lco-code"></div>
     </div>`;
@@ -191,33 +192,33 @@ globalThis.LCOUi = (() => {
           .map(
             (_, i) => `
         <button class="lco-attach" data-action="toggleHint" data-hint="${i}" aria-expanded="false">
-          ${icon('attach')}<span><b>提示 ${i + 1}.txt</b><small>${i + 1} / ${hints.length}</small></span>
+          ${icon('attach')}<span><b>${t('hint', i + 1)}.txt</b><small>${i + 1} / ${hints.length}</small></span>
         </button>`,
           )
           .join('')}</div>
-      ${hints.map((hint, i) => `<div class="lco-mail-body lco-hint-body" data-hint-body="${i}" hidden><b>提示 ${i + 1}</b><div>${sanitize(hint)}</div></div>`).join('')}`
+      ${hints.map((hint, i) => `<div class="lco-mail-body lco-hint-body" data-hint-body="${i}" hidden><b>${t('hint', i + 1)}</b><div>${sanitize(hint)}</div></div>`).join('')}`
       : '';
 
   const reading = (q, snippets, lang) => `
     <div class="lco-card lco-read-head">
       <h1 class="lco-read-subject">${esc(q.title)}</h1>
-      <div class="lco-tags">${(q.topicTags ?? []).map((t) => `<span class="lco-tag">${esc(t.name)}</span>`).join('')}</div>
+      <div class="lco-tags">${(q.topicTags ?? []).map((tag) => `<span class="lco-tag">${esc(tag.name)}</span>`).join('')}</div>
     </div>
     <div class="lco-card">
       <div class="lco-card-head">
         ${avatar('LC', 'leetcode')}
-        <div><div class="lco-sender">LeetCode 題庫</div><div class="lco-to">收件者：我</div></div>
+        <div><div class="lco-sender">${t('sender')}</div><div class="lco-to">${t('toMe')}</div></div>
         <div class="lco-card-side">
           <div class="lco-card-actions">
-            <button data-action="reply" title="回覆" aria-label="回覆">${icon('reply')}</button>
-            <button data-action="run" title="測試" aria-label="測試">${icon('play')}</button>
-            <button data-action="submit" title="傳送" aria-label="傳送">${icon('sent')}</button>
+            <button data-action="reply" title="${t('reply')}" aria-label="${t('reply')}">${icon('reply')}</button>
+            <button data-action="run" title="${t('run')}" aria-label="${t('run')}">${icon('play')}</button>
+            <button data-action="submit" title="${t('submit')}" aria-label="${t('submit')}">${icon('sent')}</button>
           </div>
           <div class="lco-card-meta">#${esc(q.questionFrontendId)} · ${esc(q.difficulty)}</div>
         </div>
       </div>
       ${attachments(q.hints ?? [])}
-      <div class="lco-mail-body">${q.content ? sanitize(q.content) : '<p>這封郵件受到保護，需要 Premium 才能檢視。</p>'}</div>
+      <div class="lco-mail-body">${q.content ? sanitize(q.content) : `<p>${t('premiumOnly')}</p>`}</div>
     </div>
     <div id="lco-thread"></div>
     ${snippets.length ? compose(q, snippets, lang) : ''}`;
@@ -225,36 +226,36 @@ globalThis.LCOUi = (() => {
   const judgeHead = (kind, status = now()) => `
     <div class="lco-card-head">
       ${avatar('J', kind)}
-      <div><div class="lco-sender">LeetCode Judge</div><div class="lco-to">回覆：${kind === 'run' ? '測試' : '提交'}</div></div>
+      <div><div class="lco-sender">LeetCode Judge</div><div class="lco-to">${t(kind === 'run' ? 'replyToRun' : 'replyToSubmit')}</div></div>
       <div class="lco-card-meta">${status}</div>
     </div>`;
 
   const pendingCard = (kind) => `
     <div class="lco-card lco-result">${judgeHead(kind, '<span class="lco-spinner lco-spinner-sm"></span>')}
-      <div class="lco-result-status">${kind === 'run' ? '測試中…' : '評測中…'}</div>
+      <div class="lco-result-status">${t(kind === 'run' ? 'running' : 'judging')}</div>
     </div>`;
 
   // solveMs: time spent on the problem, given only when this submission solved it.
   function resultCard(kind, r, solveMs = null) {
     const verdict = r.status_msg ?? 'Unknown';
     const ok = verdict === 'Accepted' && r.correct_answer !== false;
-    const summary = kind === 'run' && verdict === 'Accepted' ? (r.correct_answer ? '輸出與預期相符' : '輸出與預期不符') : verdict;
-    const beats = (v) => (typeof v === 'number' ? ` · 勝過 ${v.toFixed(1)}%` : '');
+    const summary = kind === 'run' && verdict === 'Accepted' ? t(r.correct_answer ? 'outputMatches' : 'outputDiffers') : verdict;
+    const beats = (v) => (typeof v === 'number' ? t('beats', v.toFixed(1)) : '');
     const joinLines = (v) => (Array.isArray(v) ? v.filter((x) => x !== '').join('\n') : v);
 
     const facts = [
-      ['解題時間', solveMs != null && duration(solveMs)],
-      ['執行時間', r.status_runtime && r.status_runtime + beats(r.runtime_percentile)],
-      ['記憶體', r.status_memory && r.status_memory + beats(r.memory_percentile)],
-      ['通過測資', r.total_correct != null && r.total_testcases && `${r.total_correct} / ${r.total_testcases}`],
+      [t('solveTime'), solveMs != null && duration(solveMs)],
+      [t('runtime'), r.status_runtime && r.status_runtime + beats(r.runtime_percentile)],
+      [t('memory'), r.status_memory && r.status_memory + beats(r.memory_percentile)],
+      [t('passedCases'), r.total_correct != null && r.total_testcases && `${r.total_correct} / ${r.total_testcases}`],
     ].filter(([, v]) => v);
     const blocks = [
-      ['編譯錯誤', r.full_compile_error || r.compile_error],
-      ['執行錯誤', r.full_runtime_error || r.runtime_error],
-      ['最後執行的測資', r.last_testcase],
-      ['你的輸出', r.code_answer ?? r.code_output],
-      ['預期輸出', r.expected_code_answer ?? r.expected_output],
-      ['stdout', r.std_output_list ?? r.std_output],
+      [t('compileError'), r.full_compile_error || r.compile_error],
+      [t('runtimeError'), r.full_runtime_error || r.runtime_error],
+      [t('lastCase'), r.last_testcase],
+      [t('yourOutput'), r.code_answer ?? r.code_output],
+      [t('expectedOutput'), r.expected_code_answer ?? r.expected_output],
+      [t('stdout'), r.std_output_list ?? r.std_output],
     ]
       .map(([k, v]) => [k, joinLines(v)])
       .filter(([, v]) => v);
@@ -269,14 +270,14 @@ globalThis.LCOUi = (() => {
 
   const errorCard = (message) => `
     <div class="lco-card lco-result">${judgeHead('error')}
-      <div class="lco-result-status is-bad">無法傳遞郵件</div><p class="lco-error">${esc(message)}</p>
+      <div class="lco-result-status is-bad">${t('cannotDeliver')}</div><p class="lco-error">${esc(message)}</p>
     </div>`;
 
   const state = (iconName, title, detail = '') =>
     `<div class="lco-empty">${icon(iconName)}<p>${esc(title)}</p><small>${esc(detail)}</small></div>`;
-  const empty = () => state('mail', '選取要閱讀的項目', '沒有選取任何項目');
-  const emptyList = () => state('inbox', '這裡空空如也', '沒有符合的郵件');
-  const errorState = (message) => state('mail', '無法載入郵件', message);
+  const empty = () => state('mail', t('selectItem'), t('nothingSelected'));
+  const emptyList = () => state('inbox', t('nothingHere'), t('noMatches'));
+  const errorState = (message) => state('mail', t('cannotLoad'), message);
   const loading = () => '<div class="lco-empty"><span class="lco-spinner"></span></div>';
 
   const themeIcon = (dark) => icon(dark ? 'sun' : 'moon');
@@ -288,11 +289,11 @@ globalThis.LCOUi = (() => {
     const check = (name, value, label, checked) =>
       `<label class="lco-opt"><input type="checkbox" data-filter="${name}" value="${value}" ${checked ? 'checked' : ''}>${label}</label>`;
     return `
-      <div class="lco-filter-section">狀態</div>
-      ${radio('status', 'all', '全部')}${radio('status', 'unread', '未讀（未解）')}${radio('status', 'notac', '草稿（嘗試過）')}${radio('status', 'ac', '已回覆（已解）')}
-      <div class="lco-filter-section">難度</div>
+      <div class="lco-filter-section">${t('filterStatus')}</div>
+      ${radio('status', 'all', t('filterAll'))}${radio('status', 'unread', t('filterUnread'))}${radio('status', 'notac', t('filterDraft'))}${radio('status', 'ac', t('filterReplied'))}
+      <div class="lco-filter-section">${t('filterDifficulty')}</div>
       ${['Easy', 'Medium', 'Hard'].map((d) => check('difficulty', d, d, f.difficulty.includes(d))).join('')}
-      <div class="lco-filter-section">標籤${f.tags.length > 1 ? '（需全部符合）' : ''}</div>
+      <div class="lco-filter-section">${t(f.tags.length > 1 ? 'filterAllTags' : 'filterTags')}</div>
       ${
         tags.length
           ? `<div class="lco-chips">${tags
@@ -301,16 +302,16 @@ globalThis.LCOUi = (() => {
                   `<label class="lco-chip"><input type="checkbox" data-filter="tags" value="${esc(slug)}" ${f.tags.includes(slug) ? 'checked' : ''}>${esc(name)}</label>`,
               )
               .join('')}</div>`
-          : '<div class="lco-opt lco-muted"><span class="lco-spinner lco-spinner-sm"></span>標籤載入中…</div>'
+          : `<div class="lco-opt lco-muted"><span class="lco-spinner lco-spinner-sm"></span>${t('filterTagsLoading')}</div>`
       }
-      <div class="lco-filter-section">其他</div>
-      ${check('hidePaid', '1', '隱藏受保護郵件（Premium）', f.hidePaid)}
-      <div class="lco-filter-section">排序</div>
-      ${radio('sort', 'id', '編號：小 → 大')}${radio('sort', 'id-desc', '編號：大 → 小')}
-      ${radio('sort', 'difficulty-asc', '難度：Easy → Hard')}${radio('sort', 'difficulty-desc', '難度：Hard → Easy')}
-      ${radio('sort', 'rate-desc', '通過率：高 → 低')}${radio('sort', 'rate-asc', '通過率：低 → 高')}
-      ${radio('sort', 'title', '標題：A → Z')}
-      <div class="lco-filter-foot"><button class="lco-secondary" data-action="clearFilters">清除篩選</button></div>`;
+      <div class="lco-filter-section">${t('filterOther')}</div>
+      ${check('hidePaid', '1', t('filterHidePaid'), f.hidePaid)}
+      <div class="lco-filter-section">${t('filterSort')}</div>
+      ${radio('sort', 'id', t('sortId'))}${radio('sort', 'id-desc', t('sortIdDesc'))}
+      ${radio('sort', 'difficulty-asc', t('sortDifficultyAsc'))}${radio('sort', 'difficulty-desc', t('sortDifficultyDesc'))}
+      ${radio('sort', 'rate-desc', t('sortRateDesc'))}${radio('sort', 'rate-asc', t('sortRateAsc'))}
+      ${radio('sort', 'title', t('sortTitle'))}
+      <div class="lco-filter-foot"><button class="lco-secondary" data-action="clearFilters">${t('filterClear')}</button></div>`;
   }
 
   return { shell, duration, folders, filterMenu, themeIcon, row, reading, pendingCard, resultCard, errorCard, empty, emptyList, errorState, loading };
