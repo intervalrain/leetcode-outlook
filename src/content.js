@@ -349,8 +349,54 @@
       : snippets[0]?.langSlug ?? null;
     els.read.innerHTML = ui.reading(state.question, snippets, state.lang);
     els.read.scrollTop = 0;
+    state.history = { known: new Set(), next: undefined, loading: false };
     showCases();
     mountEditor();
+  }
+
+  // Earlier submissions, newest page first. state.history.known holds the ids already on screen,
+  // here or as a reply in the thread, so that nothing is listed twice.
+  async function loadHistory() {
+    const history = state.history; // replaced when a problem is opened
+    if (history.loading) return;
+    history.loading = true;
+    const top = $('#lco-history-top');
+    const list = $('#lco-history-list');
+    const focused = top.contains(document.activeElement);
+    top.innerHTML = ui.historyLoading();
+    try {
+      const { submissions, next } = await api.listSubmissions(state.question.titleSlug, history.next);
+      const added = submissions.filter((s) => !history.known.has(s.id));
+      added.forEach((s) => history.known.add(s.id));
+      history.next = next;
+      const isFirstPage = !list.childElementCount;
+      const below = els.read.scrollHeight - els.read.scrollTop;
+      list.insertAdjacentHTML('afterbegin', added.reverse().map(ui.pastSubmission).join(''));
+      top.innerHTML = next ? ui.historyOlder() : list.childElementCount ? '' : ui.historyEmpty();
+      if (!isFirstPage) els.read.scrollTop = els.read.scrollHeight - below; // older ones go above: stay at the same message
+    } catch (err) {
+      top.innerHTML = ui.historyError(err.message);
+    } finally {
+      history.loading = false;
+    }
+    if (focused) top.querySelector('button')?.focus({ preventScroll: true });
+  }
+
+  async function loadSubmission(item) {
+    const body = item.querySelector('.lco-past-body');
+    body.innerHTML = ui.historyLoading();
+    try {
+      body.innerHTML = ui.pastCode(await api.getSubmissionCode(item.dataset.submission));
+    } catch (err) {
+      body.innerHTML = ui.pastError(err.message);
+    }
+  }
+
+  // Opens or closes what a row controls. Returns true if it is open now.
+  function toggleRow(button, body) {
+    body.hidden = !body.hidden;
+    button.setAttribute('aria-expanded', !body.hidden);
+    return !body.hidden;
   }
 
   async function judge(kind) {
@@ -373,9 +419,14 @@
     const card = thread.lastElementChild;
     card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 
+    const { known } = state.history;
+    const inThread = (id) => {
+      known.add(id);
+      thread.parentElement?.querySelector(`[data-submission="${CSS.escape(id)}"]`)?.remove(); // listed before LeetCode answered
+    };
     const show = (markup) => card.isConnected && (card.outerHTML = markup);
     try {
-      const result = await api.judge(kind, question, state.lang, code, cases);
+      const result = await api.judge(kind, question, state.lang, code, cases, (id) => kind === 'submit' && inThread(id));
       const solved = kind === 'submit' && result.status_msg === 'Accepted';
       if (solved) timer.finish(question.titleSlug, spent);
       show(ui.resultCard(kind, result, solved ? spent : null));
@@ -483,10 +534,18 @@
       if (state.daily) openProblem(state.daily.slug);
     },
     toggleHint(button) {
-      const body = els.read.querySelector(`[data-hint-body="${button.dataset.hint}"]`);
-      body.hidden = !body.hidden;
-      button.setAttribute('aria-expanded', !body.hidden);
+      toggleRow(button, els.read.querySelector(`[data-hint-body="${button.dataset.hint}"]`));
     },
+    toggleHistory(button) {
+      if (toggleRow(button, $('#lco-history-body')) && state.history.next === undefined) loadHistory();
+    },
+    loadHistory: () => loadHistory(),
+    toggleSubmission(button) {
+      const item = button.closest('[data-submission]');
+      const body = item.querySelector('.lco-past-body');
+      if (toggleRow(button, body) && !body.childElementCount) loadSubmission(item);
+    },
+    loadSubmission: (button) => loadSubmission(button.closest('[data-submission]')),
     toggleTags() {
       state.showAllTags = !state.showAllTags;
       localStorage.setItem('lco:allTags', state.showAllTags ? '1' : '0');

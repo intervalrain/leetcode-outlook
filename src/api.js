@@ -108,8 +108,40 @@ globalThis.LCOApi = (() => {
     return { date: record.date, slug: record.question.titleSlug };
   }
 
+  const HISTORY_PAGE = 20;
+  const HISTORY_QUERY = `query lcoHistory($slug: String!, $offset: Int!, $limit: Int!, $lastKey: String) {
+    userStatus { isSignedIn }
+    list: ${isCN ? 'submissionList' : 'questionSubmissionList'}(questionSlug: $slug, offset: $offset, limit: $limit, lastKey: $lastKey) {
+      lastKey hasNext
+      submissions { id statusDisplay ${isCN ? 'langName: langVerboseName' : 'langName'} runtime memory timestamp }
+    }
+  }`;
+
+  // One page of the user's submissions, newest first. Pass the returned next for the page before it; null means no more.
+  async function listSubmissions(slug, { offset, lastKey } = { offset: 0, lastKey: null }) {
+    const { data, errors } = await request('/graphql/', { query: HISTORY_QUERY, variables: { slug, offset, limit: HISTORY_PAGE, lastKey } });
+    if (errors?.length) throw new Error(errors[0].message);
+    if (!data.userStatus?.isSignedIn) throw new Error(t('errorForbidden')); // the list is just empty then
+    return {
+      submissions: (data.list?.submissions ?? []).map((s) => ({ ...s, id: String(s.id) })),
+      next: data.list?.hasNext ? { offset: offset + HISTORY_PAGE, lastKey: data.list.lastKey } : null,
+    };
+  }
+
+  const CODE_QUERY = `query lcoSubmission($id: ID!) {
+    detail: ${isCN ? 'submissionDetail(submissionId: $id)' : 'submissionDetails(submissionIdV2: $id)'} { code }
+  }`;
+
+  async function getSubmissionCode(id) {
+    const { data, errors } = await request('/graphql/', { query: CODE_QUERY, variables: { id } });
+    if (errors?.length) throw new Error(errors[0].message);
+    if (data.detail?.code == null) throw new Error(t('errorNotFound'));
+    return data.detail.code;
+  }
+
   // kind: 'run' (on testCases) | 'submit' (on LeetCode's own cases)
-  async function judge(kind, question, lang, code, testCases) {
+  // onStart gets the id of the run or submission, before it is judged.
+  async function judge(kind, question, lang, code, testCases, onStart) {
     const base = `/problems/${question.titleSlug}/`;
     const payload = { lang, question_id: question.questionId, typed_code: code };
     const started =
@@ -119,6 +151,7 @@ globalThis.LCOApi = (() => {
 
     const id = started.interpret_id ?? started.submission_id;
     if (!id) throw Object.assign(new Error(started.error || t('errorRejected')), { refused: true });
+    onStart?.(String(id));
 
     for (let i = 0; i < POLL_LIMIT; i++) {
       await sleep(POLL_INTERVAL_MS);
@@ -128,5 +161,5 @@ globalThis.LCOApi = (() => {
     throw new Error(t('errorTimeout'));
   }
 
-  return { listProblems, listTags, getDaily, getQuestion, judge };
+  return { listProblems, listTags, getDaily, getQuestion, listSubmissions, getSubmissionCode, judge };
 })();

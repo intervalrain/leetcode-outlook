@@ -210,6 +210,40 @@ globalThis.LCOUi = (() => {
       ${hints.map((hint, i) => `<div class="lco-mail-body lco-hint-body" data-hint-body="${i}" hidden><b>${t('hint', i + 1)}</b><div>${sanitize(hint)}</div></div>`).join('')}`
       : '';
 
+  // Earlier submissions: one closed row. Nothing is loaded until it is opened.
+  const history = () => `
+    <section class="lco-card lco-history">
+      <button class="lco-history-row" data-action="toggleHistory" title="${t('historyTitle')}" aria-expanded="false" aria-controls="lco-history-body">
+        ${icon('right')}<span>${t('history')}</span>
+      </button>
+      <div id="lco-history-body" hidden><div id="lco-history-top"></div><div id="lco-history-list"></div></div>
+    </section>`;
+
+  const historyLoading = () => `<p class="lco-history-note"><span class="lco-spinner lco-spinner-sm"></span>${t('historyLoading')}</p>`;
+  const historyEmpty = () => `<p class="lco-history-note">${t('historyEmpty')}</p>`;
+  const historyOlder = () => `<button class="lco-secondary" data-action="loadHistory" title="${t('historyOlderTitle')}">${icon('up')}${t('historyOlder')}</button>`;
+  const retry = (action, summary, message) => `
+    <p class="lco-history-note is-bad" role="alert">${esc(summary)} ${esc(message)}</p>
+    <button class="lco-secondary" data-action="${action}" title="${t('retryTitle')}">${icon('reset')}${t('retry')}</button>`;
+  const historyError = (message) => retry('loadHistory', t('historyFailed'), message);
+
+  function pastSubmission(s) {
+    const ok = s.statusDisplay === 'Accepted';
+    const facts = [s.langName, ok && s.runtime, ok && s.memory].filter(Boolean);
+    const date = new Date(Number(s.timestamp) * 1000).toLocaleString(t('locale'), { dateStyle: 'medium', timeStyle: 'short' });
+    return `
+      <article class="lco-past" data-submission="${esc(s.id)}">
+        <button class="lco-past-head" data-action="toggleSubmission" title="${t('pastTitle')}" aria-expanded="false">
+          ${avatar('J', 'submit')}
+          <span class="lco-past-text"><b class="${s.statusDisplay ? (ok ? 'is-ok' : 'is-bad') : ''}">${esc(s.statusDisplay || t('judging'))}</b><small>${facts.map(esc).join(' · ')}</small></span>
+          <time class="lco-card-meta">${esc(date)}</time>
+        </button>
+        <div class="lco-past-body" hidden></div>
+      </article>`;
+  }
+  const pastCode = (code) => `<pre class="lco-pre">${esc(code)}</pre>`;
+  const pastError = (message) => retry('loadSubmission', t('pastFailed'), message);
+
   const reading = (q, snippets, lang) => `
     <div class="lco-card lco-read-head">
       <h1 class="lco-read-subject">${esc(q.title)}</h1>
@@ -231,6 +265,7 @@ globalThis.LCOUi = (() => {
       ${attachments(q.hints ?? [])}
       <div class="lco-mail-body">${q.content ? sanitize(q.content) : `<p>${t('premiumOnly')}</p>`}</div>
     </div>
+    ${history()}
     <div id="lco-thread"></div>
     ${snippets.length ? compose(q, snippets, lang) : ''}`;
 
@@ -329,5 +364,5 @@ globalThis.LCOUi = (() => {
       <div class="lco-filter-foot"><button class="lco-secondary" data-action="clearFilters">${t('filterClear')}</button></div>`;
   }
 
-  return { shell, duration, folders, filterMenu, themeIcon, row, reading, pendingCard, resultCard, errorCard, empty, emptyList, errorState, loading };
+  return { shell, duration, folders, filterMenu, themeIcon, row, reading, pendingCard, resultCard, historyLoading, historyEmpty, historyOlder, historyError, pastSubmission, pastCode, pastError, errorCard, empty, emptyList, errorState, loading };
 })();
