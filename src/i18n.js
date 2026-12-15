@@ -141,6 +141,19 @@ globalThis.LCOI18n = (() => {
     nothingSelected: '沒有選取任何項目',
     cannotLoad: '無法載入郵件',
 
+    // Calendar of daily challenges
+    calendarTitle: '每月的 LeetCode 每日挑戰',
+    today: '今天',
+    todayTitle: '回到這個月',
+    previousMonth: '上個月',
+    nextMonth: '下個月',
+    challengeTitle: (title) => `在郵件中打開「${title}」`,
+    challenge_completed: '已完成',
+    challenge_solved: '非當天解出',
+    challenge_missed: '錯過',
+    challenge_open: '尚未完成',
+    calendarFailed: '無法載入每日挑戰。',
+
     // Reviews in To Do
     todoTitle: '今天該複習的題目',
     todoEmpty: '今天沒有要複習的題目',
@@ -365,6 +378,19 @@ globalThis.LCOI18n = (() => {
     selectItem: 'Select an item to read',
     nothingSelected: 'Nothing is selected',
     cannotLoad: 'Could not load the mail',
+
+    // Calendar of daily challenges
+    calendarTitle: 'LeetCode daily challenges by month',
+    today: 'Today',
+    todayTitle: 'Go to the current month',
+    previousMonth: 'Previous month',
+    nextMonth: 'Next month',
+    challengeTitle: (title) => `Open "${title}" in Mail`,
+    challenge_completed: 'Completed',
+    challenge_solved: 'Solved another day',
+    challenge_missed: 'Missed',
+    challenge_open: 'Not done yet',
+    calendarFailed: 'The daily challenges could not be loaded.',
 
     // Reviews in To Do
     todoTitle: 'Problems to review today',
