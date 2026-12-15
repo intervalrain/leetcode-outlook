@@ -4,7 +4,6 @@
 // nothing is sent anywhere else.
 globalThis.LCOApi = (() => {
   const { t } = globalThis.LCOI18n;
-  const isCN = location.hostname.endsWith('leetcode.cn');
   const DIFFICULTY = [null, 'Easy', 'Medium', 'Hard'];
   const POLL_INTERVAL_MS = 1000;
   const POLL_LIMIT = 60;
@@ -46,16 +45,14 @@ globalThis.LCOApi = (() => {
       questionId questionFrontendId titleSlug title content difficulty isPaidOnly exampleTestcases hints
       topicTags { name }
       codeSnippets { lang langSlug code }
-      ${isCN ? 'translatedTitle translatedContent' : ''}
     }
   }`;
 
   async function getQuestion(titleSlug) {
     const { data, errors } = await request('/graphql/', { query: QUESTION_QUERY, variables: { titleSlug } });
     if (errors?.length) throw new Error(errors[0].message);
-    const q = data?.question;
-    if (!q) throw new Error(t('errorNotFound'));
-    return { ...q, title: q.translatedTitle || q.title, content: q.translatedContent || q.content };
+    if (!data?.question) throw new Error(t('errorNotFound'));
+    return data.question;
   }
 
   // /api/problems/all/ has no topic tags, so they come from the GraphQL problem list. The server
@@ -63,9 +60,9 @@ globalThis.LCOApi = (() => {
   const TAG_PAGE = 100;
   const TAG_CONCURRENCY = 6;
   const TAG_QUERY = `query lcoTags($skip: Int!, $limit: Int!) {
-    ${isCN ? 'list: problemsetQuestionList' : 'list: questionList'}(categorySlug: "", limit: $limit, skip: $skip, filters: {}) {
-      ${isCN ? 'total' : 'total: totalNum'}
-      ${isCN ? 'questions' : 'questions: data'} { titleSlug topicTags { name slug ${isCN ? 'nameTranslated' : ''} } }
+    list: questionList(categorySlug: "", limit: $limit, skip: $skip, filters: {}) {
+      total: totalNum
+      questions: data { titleSlug topicTags { name slug } }
     }
   }`;
 
@@ -88,22 +85,20 @@ globalThis.LCOApi = (() => {
     const names = {};
     for (const q of pages.flatMap((p) => p.questions)) {
       bySlug[q.titleSlug] = q.topicTags.map((tag) => {
-        names[tag.slug] = tag.nameTranslated || tag.name;
+        names[tag.slug] = tag.name;
         return tag.slug;
       });
     }
     return { bySlug, names };
   }
 
-  const DAILY_QUERY = isCN
-    ? 'query lcoDaily { todayRecord { date question { titleSlug } } }'
-    : 'query lcoDaily { activeDailyCodingChallengeQuestion { date question { titleSlug } } }';
+  const DAILY_QUERY = 'query lcoDaily { activeDailyCodingChallengeQuestion { date question { titleSlug } } }';
 
   // Returns { date, slug } of today's daily challenge.
   async function getDaily() {
     const { data, errors } = await request('/graphql/', { query: DAILY_QUERY });
     if (errors?.length) throw new Error(errors[0].message);
-    const record = isCN ? data?.todayRecord?.[0] : data?.activeDailyCodingChallengeQuestion;
+    const record = data?.activeDailyCodingChallengeQuestion;
     if (!record?.question) throw new Error(t('errorNoDaily'));
     return { date: record.date, slug: record.question.titleSlug };
   }
@@ -111,9 +106,9 @@ globalThis.LCOApi = (() => {
   const HISTORY_PAGE = 20;
   const HISTORY_QUERY = `query lcoHistory($slug: String!, $offset: Int!, $limit: Int!, $lastKey: String) {
     userStatus { isSignedIn }
-    list: ${isCN ? 'submissionList' : 'questionSubmissionList'}(questionSlug: $slug, offset: $offset, limit: $limit, lastKey: $lastKey) {
+    list: questionSubmissionList(questionSlug: $slug, offset: $offset, limit: $limit, lastKey: $lastKey) {
       lastKey hasNext
-      submissions { id statusDisplay ${isCN ? 'langName: langVerboseName' : 'langName'} runtime memory timestamp }
+      submissions { id statusDisplay langName runtime memory timestamp }
     }
   }`;
 
@@ -129,7 +124,7 @@ globalThis.LCOApi = (() => {
   }
 
   const CODE_QUERY = `query lcoSubmission($id: ID!) {
-    detail: ${isCN ? 'submissionDetail(submissionId: $id)' : 'submissionDetails(submissionIdV2: $id)'} { code }
+    detail: submissionDetails(submissionIdV2: $id) { code }
   }`;
 
   async function getSubmissionCode(id) {

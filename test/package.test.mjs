@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -31,4 +32,19 @@ test('every file named in manifest.json exists', () => {
 
 test('manifest.json and package.json have the same version', () => {
   assert.equal(JSON.parse(read('package.json')).version, manifest.version);
+});
+
+test('the extension runs on leetcode.com only', () => {
+  assert.deepEqual(manifest.permissions, ['storage']);
+  assert.equal(manifest.host_permissions, undefined);
+  for (const { matches } of manifest.content_scripts) {
+    assert.deepEqual(matches, ['https://leetcode.com/problemset*', 'https://leetcode.com/problems/*']);
+  }
+});
+
+test('only the changelog still names the Chinese site', () => {
+  const site = ['leetcode', 'cn'].join('.');
+  const files = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' }).split('\0').filter((f) => f && existsSync(new URL(f, root)));
+  assert.deepEqual(files.filter((f) => read(f).includes(site)), ['CHANGELOG.md']);
+  for (const file of ['README.md', 'PRIVACY.md']) assert.match(read(file), /leetcode\.com/, file);
 });

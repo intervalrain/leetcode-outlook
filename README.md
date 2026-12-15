@@ -42,7 +42,7 @@
 1. 從 [Releases](../../releases) 下載 zip 並解壓縮到固定的資料夾（或直接 clone 這個 repo）。
 2. 打開 `chrome://extensions`（Edge：`edge://extensions`），開啟「開發人員模式」。
 3. 「載入未封裝項目」，選這個資料夾。
-4. 登入 leetcode.com（或 leetcode.cn），打開 `/problemset/` 或任一 `/problems/<slug>/`。
+4. 登入 leetcode.com（唯一支援的網站），打開 `/problemset/` 或任一 `/problems/<slug>/`。
 
 載入不需要 build：編輯器已預先打包成 `src/vendor/editor.bundle.js`。
 只有修改 `editor/editor.js` 時才需要重新打包：`npm ci && npm run build`（esbuild，幾十毫秒）。

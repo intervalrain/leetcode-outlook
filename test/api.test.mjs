@@ -6,11 +6,9 @@ const question = { titleSlug: 'two-sum', questionId: '1', exampleTestcases: '[1]
 const reply = (body, status = 200) => ({ ok: status < 400, status, json: async () => body });
 
 // replies: what the fake LeetCode answers, in order. One more request than that fails the test.
-const fakeLeetCode = (...replies) => fakeLeetCode.on('leetcode.com', ...replies);
-fakeLeetCode.on = (hostname, ...replies) => {
+function fakeLeetCode(...replies) {
   const requests = [];
   const { LCOApi: api } = load('src/api.js', {
-    location: { hostname },
     document: { cookie: 'a=1; csrftoken=token' },
     setTimeout: (fn) => setImmediate(fn), // no real waiting between polls
     fetch: async (path, { method, headers, body }) => {
@@ -21,7 +19,7 @@ fakeLeetCode.on = (hostname, ...replies) => {
     },
   });
   return { api, requests };
-};
+}
 
 test('run sends the given test cases and polls until the result is ready', async () => {
   const done = { state: 'SUCCESS', status_msg: 'Accepted' };
@@ -75,17 +73,10 @@ test('signed out is an error, not an empty history', async () => {
   assert.equal((await fakeLeetCode(page(null, null)).api.listSubmissions('two-sum')).submissions.length, 0);
 });
 
-test('past submissions use the queries of each site', async () => {
-  for (const [site, list, detail] of [
-    ['leetcode.com', 'list: questionSubmissionList(', 'submissionDetails(submissionIdV2: $id)'],
-    ['leetcode.cn', 'list: submissionList(', 'submissionDetail(submissionId: $id)'],
-  ]) {
-    const { api, requests } = fakeLeetCode.on(site, page([]), reply({ data: { detail: { code: 'x = 1' } } }));
-    await api.listSubmissions('two-sum');
-    assert.equal(await api.getSubmissionCode('7'), 'x = 1');
-    assert.ok(requests[0].body.query.includes(list) && requests[1].body.query.includes(detail), site);
-    assert.deepEqual(requests[1].body.variables, { id: '7' });
-  }
+test('the code of a past submission', async () => {
+  const { api, requests } = fakeLeetCode(reply({ data: { detail: { code: 'x = 1' } } }));
+  assert.equal(await api.getSubmissionCode('7'), 'x = 1');
+  assert.deepEqual(requests[0].body.variables, { id: '7' });
   await assert.rejects(fakeLeetCode(reply({ data: { detail: null } })).api.getSubmissionCode('7'));
   await assert.rejects(fakeLeetCode(reply({ errors: [{ message: 'No access' }] })).api.getSubmissionCode('7'), /No access/);
 });
@@ -95,4 +86,18 @@ test('the id of a submission is known before it is judged', async () => {
   const started = [];
   await api.judge('submit', question, 'cpp', 'code', '', (id) => started.push(id, requests.length));
   assert.deepEqual(started, ['42', 1]);
+});
+
+// ---------- Problems ----------
+test('a problem, the daily challenge and the tags are read from the answers of LeetCode', async () => {
+  const { api } = fakeLeetCode(
+    reply({ data: { question: { title: 'Two Sum', content: '<p>Text</p>' } } }),
+    reply({ data: { activeDailyCodingChallengeQuestion: { date: '2026-12-16', question: { titleSlug: 'two-sum' } } } }),
+    reply({ data: { list: { total: 1, questions: [{ titleSlug: 'two-sum', topicTags: [{ name: 'Array', slug: 'array' }] }] } } }),
+  );
+  const plain = (value) => JSON.parse(JSON.stringify(value)); // from another realm
+  assert.deepEqual(plain(await api.getQuestion('two-sum')), { title: 'Two Sum', content: '<p>Text</p>' });
+  assert.deepEqual(plain(await api.getDaily()), { date: '2026-12-16', slug: 'two-sum' });
+  assert.deepEqual(plain(await api.listTags()), { bySlug: { 'two-sum': ['array'] }, names: { array: 'Array' } });
+  await assert.rejects(fakeLeetCode(reply({ data: { question: null } })).api.getQuestion('x'));
 });
