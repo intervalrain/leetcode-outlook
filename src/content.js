@@ -257,8 +257,9 @@
   }
 
   // ---------- Reading pane ----------
-  const draftKey = () => `lco:draft:${state.question.titleSlug}:${state.lang}`;
-  const snippetFor = (lang) => state.question.codeSnippets?.find((s) => s.langSlug === lang)?.code ?? '';
+  const draftKey = (lang = state.lang) => `lco:draft:${state.question.titleSlug}:${lang}`;
+  const snippet = (lang) => state.question.codeSnippets?.find((s) => s.langSlug === lang);
+  const snippetFor = (lang) => snippet(lang)?.code ?? '';
   const loadCode = () => localStorage.getItem(draftKey()) ?? snippetFor(state.lang);
 
   // Test cases for Run, per problem. Only saved while they differ from the problem's examples.
@@ -320,6 +321,14 @@
       onSubmit: () => judge('submit'),
       onRun: () => judge('run'),
     });
+  }
+
+  // Shows the draft of that language, or its default code.
+  function switchLanguage(lang) {
+    state.preferredLang = state.lang = lang;
+    localStorage.setItem('lco:lang', lang);
+    state.editor?.setLanguage(lang);
+    state.editor?.setValue(loadCode());
   }
 
   async function openProblem(slug) {
@@ -386,7 +395,9 @@
     const body = item.querySelector('.lco-past-body');
     body.innerHTML = ui.historyLoading();
     try {
-      body.innerHTML = ui.pastCode(await api.getSubmissionCode(item.dataset.submission));
+      const code = await api.getSubmissionCode(item.dataset.submission);
+      if (!item.isConnected) return; // user moved on while loading
+      body.innerHTML = ui.pastCode(code, snippet(item.dataset.lang)); // some old languages are no longer offered
     } catch (err) {
       body.innerHTML = ui.pastError(err.message);
     }
@@ -546,6 +557,17 @@
       if (toggleRow(button, body) && !body.childElementCount) loadSubmission(item);
     },
     loadSubmission: (button) => loadSubmission(button.closest('[data-submission]')),
+    useCode(button) {
+      const { lang } = button.closest('[data-submission]').dataset;
+      // The editor only knows \n, so other line ends would look like a difference.
+      const code = button.parentElement.querySelector('pre').textContent.replace(/\r\n?/g, '\n');
+      const draft = localStorage.getItem(draftKey(lang));
+      if (draft != null && draft !== code && !confirm(t('confirmUseCode', snippet(lang).lang))) return;
+      localStorage.setItem(draftKey(lang), code);
+      $('#lco-lang').value = lang;
+      switchLanguage(lang);
+      actions.reply();
+    },
     toggleTags() {
       state.showAllTags = !state.showAllTags;
       localStorage.setItem('lco:allTags', state.showAllTags ? '1' : '0');
@@ -634,10 +656,7 @@
       return;
     }
     if (e.target.id !== 'lco-lang') return;
-    state.preferredLang = state.lang = e.target.value;
-    localStorage.setItem('lco:lang', state.lang);
-    state.editor?.setLanguage(state.lang);
-    state.editor?.setValue(loadCode());
+    switchLanguage(e.target.value);
   });
 
   root.addEventListener('keydown', (e) => {

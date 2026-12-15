@@ -113,7 +113,7 @@ globalThis.LCOApi = (() => {
     userStatus { isSignedIn }
     list: ${isCN ? 'submissionList' : 'questionSubmissionList'}(questionSlug: $slug, offset: $offset, limit: $limit, lastKey: $lastKey) {
       lastKey hasNext
-      submissions { id statusDisplay ${isCN ? 'langName: langVerboseName' : 'langName'} runtime memory timestamp }
+      submissions { id statusDisplay lang ${isCN ? 'langName: langVerboseName' : 'langName'} runtime memory timestamp }
     }
   }`;
 

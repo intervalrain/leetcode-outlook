@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { inbox, settle } from './inbox.mjs';
+import { inbox, sampleQuestion, settle } from './inbox.mjs';
 
 const ROW = '[data-action="toggleHistory"]';
 const OLDER = '#lco-history-top [data-action="loadHistory"]';
@@ -20,7 +20,7 @@ async function open({ server = [], api = {}, ...options } = {}) {
         const newest = slug === 'two-sum' ? [...server].reverse() : [];
         return { submissions: newest.slice(offset, offset + 20), next: offset + 20 < newest.length ? { offset: offset + 20 } : null };
       },
-      getSubmissionCode: async (id) => `code of <${id}>`,
+      getSubmissionCode: async (id) => `<b>code</b> of ${id}`,
       judge: async (kind, question, lang, code, cases, onStart) => {
         const id = kind === 'submit' ? String(1000 + server.length) : 'run_1';
         if (kind === 'submit') server.push(past(0, { id }));
@@ -32,7 +32,7 @@ async function open({ server = [], api = {}, ...options } = {}) {
   });
   const all = (selector) => [...page.window.document.querySelectorAll(selector)];
   return {
-    ...page, asked, all, server,
+    ...page, asked, confirmed: page.asked, all, server,
     ids: () => all('[data-submission]').map((el) => el.dataset.submission),
     top: () => page.$('#lco-history-top').textContent.trim(),
     isOpen: () => !page.$('#lco-history-body').hidden && page.$(ROW).getAttribute('aria-expanded') === 'true',
@@ -70,7 +70,7 @@ test('a submission is closed at first, and opening it shows its code', async () 
   assert.equal(body.textContent, '');
   await click('[data-submission="2"] button');
   assert.equal(body.hidden, false);
-  assert.equal(body.querySelector('pre').textContent, 'code of <2>');
+  assert.equal(body.querySelector('pre').textContent, '<b>code</b> of 2');
   assert.equal($('[data-submission="1"] .lco-past-body').hidden, true);
 });
 
@@ -154,7 +154,7 @@ test('a code that failed to load can be tried again', async () => {
   assert.match(body.textContent, /could not be loaded.*HTTP 500/s);
   fail = false;
   await click('[data-action="loadSubmission"]');
-  assert.equal(body.textContent, 'x = 1');
+  assert.equal(body.querySelector('pre').textContent, 'x = 1');
 });
 
 for (const [language, text] of [['en', 'No earlier messages'], ['zh', '沒有較早的郵件']]) {
@@ -182,4 +182,74 @@ test('every button of the history explains itself in both languages', async () =
     await click(ROW);
     for (const button of all('.lco-history button')) assert.ok(button.title.length > 3 && button.title !== button.textContent.trim(), button.outerHTML);
   }
+});
+
+// ---------- Loading a past submission into the editor ----------
+const USE = '[data-action="useCode"]';
+const LANGUAGES = [{ lang: 'C++', langSlug: 'cpp', code: 'default cpp' }, { lang: 'Python3', langSlug: 'python3', code: 'default python' }];
+const DRAFT = 'lco:draft:two-sum:';
+
+// Opens the history and its only submission, in Python unless told otherwise. drafts: { language: code }.
+async function openPast({ code = 'past code', lang = 'python3', drafts = {}, ...options } = {}) {
+  const page = await open({
+    ...options,
+    server: [past(1, { lang })],
+    api: { getSubmissionCode: async () => code, getQuestion: async (slug) => sampleQuestion(slug, { codeSnippets: LANGUAGES }) },
+  });
+  for (const [language, draft] of Object.entries(drafts)) page.storage.setItem(DRAFT + language, draft);
+  await page.click(ROW);
+  await page.click('[data-submission="1"] button');
+  return { ...page, shown: () => [page.$('#lco-lang').value, page.editor.lang, page.editor.doc] };
+}
+
+test('loading a past submission switches the language and is still there after a reload', async () => {
+  const { click, shown, confirmed, storage } = await openPast();
+  assert.deepEqual(shown(), ['cpp', 'cpp', 'default cpp']);
+  await click(USE);
+  assert.deepEqual(shown(), ['python3', 'python3', 'past code']);
+  assert.deepEqual(confirmed, []);
+  assert.equal(storage.getItem(`${DRAFT}python3`), 'past code');
+
+  const reloaded = await openPast({ storage });
+  assert.deepEqual(reloaded.shown(), ['python3', 'python3', 'past code']);
+});
+
+test('a different draft is replaced only after confirming', async () => {
+  const { click, shown, confirmed, storage } = await openPast({ drafts: { python3: 'my draft' }, confirms: true });
+  await click(USE);
+  assert.equal(confirmed.length, 1);
+  assert.match(confirmed[0], /Python3 draft/);
+  assert.deepEqual(shown(), ['python3', 'python3', 'past code']);
+  assert.equal(storage.getItem(`${DRAFT}python3`), 'past code');
+});
+
+test('cancelling changes nothing', async () => {
+  const { click, shown, confirmed, storage } = await openPast({ drafts: { python3: 'my draft' }, confirms: false });
+  await click(USE);
+  assert.equal(confirmed.length, 1);
+  assert.deepEqual(shown(), ['cpp', 'cpp', 'default cpp']);
+  assert.equal(storage.getItem(`${DRAFT}python3`), 'my draft');
+  assert.equal(storage.getItem('lco:lang'), null);
+});
+
+test('nothing is asked when the draft is the same, or belongs to another language', async () => {
+  const same = await openPast({ code: '\na\r\nb', drafts: { python3: '\na\nb' } });
+  await same.click(USE);
+  assert.deepEqual(same.confirmed, []);
+  assert.deepEqual(same.shown(), ['python3', 'python3', '\na\nb']);
+
+  const other = await openPast({ drafts: { cpp: 'my cpp' } });
+  await other.click(USE);
+  assert.deepEqual(other.confirmed, []);
+  assert.equal(other.storage.getItem(`${DRAFT}cpp`), 'my cpp');
+});
+
+test('the action explains itself, and is missing for a language the problem does not offer', async () => {
+  for (const language of ['en', 'zh']) {
+    const button = (await openPast({ language })).$(USE);
+    assert.ok(button.title.length > 3 && button.title !== button.textContent.trim());
+  }
+  const old = await openPast({ lang: 'retired' });
+  assert.equal(old.$('.lco-past-body pre').textContent, 'past code');
+  assert.equal(old.$(USE), null);
 });
