@@ -32,13 +32,6 @@ body:
       placeholder: 0.4.1
     validations:
       required: true
-  - type: dropdown
-    id: site
-    attributes:
-      label: Site
-      options: [leetcode.com, leetcode.cn]
-    validations:
-      required: true
   - type: input
     id: browser
     attributes:
