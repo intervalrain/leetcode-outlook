@@ -104,3 +104,7 @@ src/outlook.css  樣式；隱藏原頁面的規則掛在 html.lco-on 底下
 - LeetCode 若更改內部 API，`api.js` 需要跟著調整；UI 不依賴 LeetCode 的 DOM 結構。
 - 只在 `/problemset*` 與 `/problems/*` 生效；比賽、討論區等頁面維持原樣。
 - 按瀏覽器「上一頁」會離開整個介面（刻意用 replaceState，避免喚醒 Next.js 的路由）。
+
+## 授權
+
+[MIT](LICENSE)。內含的第三方套件授權見 [src/vendor/LICENSES.txt](src/vendor/LICENSES.txt)。
