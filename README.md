@@ -117,8 +117,11 @@ This project follows [GitHub Flow](https://docs.github.com/en/get-started/using-
 
 ## 發布新版
 
-1. 更新 `manifest.json`、`package.json` 的版本號與 `CHANGELOG.md`，commit 後加上 tag `v<版本>`。
-2. `npm run package` 產生 `dist/leetcode-outlook-<版本>.zip`，附在 GitHub Release。
+1. 更新 `manifest.json`、`package.json` 的版本號，並在 `CHANGELOG.md` 加上 `## <版本> (<日期>)` 段落，合併到 `main`。
+2. 在該 commit 加上 tag 並推送：`git tag v<版本> && git push origin v<版本>`。
+
+GitHub Actions 會執行測試、打包，並發布附有 zip 的 GitHub Release，內容取自 `CHANGELOG.md` 的該版本段落。測試失敗、缺少該段落，或 tag 與兩個檔案的版本不符時，不會發布任何東西。
+`npm run package` 可在本機產生同樣的 `dist/leetcode-outlook-<版本>.zip`。
 
 ## 隱私與聲明
 
