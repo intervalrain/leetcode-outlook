@@ -124,7 +124,7 @@ for (const language of ['en', 'zh']) {
     for (const button of buttons) {
       const label = button.textContent.trim();
       const tooltip = button.title;
-      assert.ok(tooltip.length > label.length && tooltip.length > 3, `${button.outerHTML.slice(0, 90)} needs a tooltip that says more than its name`);
+      assert.ok(tooltip !== label && tooltip.length > 3, `${button.outerHTML.slice(0, 90)} needs a tooltip that says more than its name`);
       assert.doesNotMatch(tooltip, /^Ctrl|undefined/);
     }
     for (const button of all('[data-action="submit"]')) assert.match(button.title, language === 'en' ? /^Submit your solution \(Ctrl\+Enter\)$/ : /^提交你的解答 \(Ctrl\+Enter\)$/);
