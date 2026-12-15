@@ -57,6 +57,7 @@ Only after changing `editor/editor.js` do you need to bundle it again: `npm ci &
 Interface:
 
 - `Ctrl/⌘ + Enter`: Send (submit). `Ctrl/⌘ + '`: Run (on the content of "Test cases")
+- Mail list: reach it with `Tab`, move with `↑` `↓` `Home` `End`, and open a problem with `Enter`
 - Vim mode: `Esc` belongs to Vim, and the boss key becomes `:q` (press `Esc` to come back)
 - `Esc`, one step at a time: closes the filter menu, or the search or suggestions of the editor → leaves the editor → switches the boss key, an empty inbox
 

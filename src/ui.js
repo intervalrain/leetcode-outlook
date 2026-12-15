@@ -158,9 +158,13 @@ globalThis.LCOUi = (() => {
       )
       .join('');
 
-  // opts: { selected, daily, tags: [display names], review: due date in To Do }
-  const row = (p, { selected = false, daily = false, tags = [], review = null } = {}) => `
-    <li class="lco-row ${p.status !== 'ac' ? 'is-unread' : ''} ${selected ? 'is-selected' : ''} ${daily ? 'is-flagged' : ''}" data-slug="${esc(p.slug)}">
+  // opts: { selected, daily, tags: [display names], review: due date in To Do, position, total, current: the row that Tab reaches }
+  function row(p, { selected = false, daily = false, tags = [], review = null, position = 1, total = 1, current = false } = {}) {
+    const status = review ? t('reviewDueSince', date(review)) : t(STATUS_TEXT[p.status] ?? 'statusUnread');
+    const label = [p.title, `#${p.id}`, p.difficulty, status, daily && t('daily'), p.paid && 'Premium'].filter(Boolean).join(', ');
+    // An option may not contain buttons, so the rows of To Do are plain list items.
+    return `
+    <li role="${review ? 'listitem' : 'option'}" tabindex="${current ? 0 : -1}" aria-label="${esc(label)}" aria-setsize="${total}" aria-posinset="${position}" ${review ? '' : `aria-selected="${selected}"`} class="lco-row ${p.status !== 'ac' ? 'is-unread' : ''} ${selected ? 'is-selected' : ''} ${daily ? 'is-flagged' : ''}" data-slug="${esc(p.slug)}">
       ${avatar(initials(p.title), p.slug)}
       <div class="lco-row-main">
         <div class="lco-row-line">
@@ -168,11 +172,12 @@ globalThis.LCOUi = (() => {
           <span class="lco-meta">${daily ? `<span class="lco-flag" title="${t('daily')}">${icon('flag')}</span>` : ''}${p.paid ? icon('lock') : ''}${esc(p.difficulty)}</span>
         </div>
         <div class="lco-subject">${esc(p.title)}</div>
-        <div class="lco-preview">${review ? t('reviewDueSince', date(review)) : t('preview', t(STATUS_TEXT[p.status] ?? 'statusUnread'), (p.acRate * 100).toFixed(1))}</div>
+        <div class="lco-preview">${review ? status : t('preview', status, (p.acRate * 100).toFixed(1))}</div>
         ${review ? `<div class="lco-review">${reviewButtons(true)}</div>` : ''}
         ${tags.length ? `<div class="lco-row-tags">${tags.map((tag) => `<span class="lco-tag">${esc(tag)}</span>`).join('')}</div>` : ''}
       </div>
     </li>`;
+  }
 
   const attemptNote = (attempt) => `
     <div class="lco-attempt" id="lco-attempt">
