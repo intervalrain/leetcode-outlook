@@ -3,6 +3,18 @@
 把 LeetCode 題庫偽裝成 Outlook 收件匣的 Chrome / Edge 擴充功能（Manifest V3）。
 做法參考 [threads-themes](https://github.com/letaidowaht/threads-themes)：開機時先隱藏原頁面，再自己渲染一套信件介面。
 
+題庫就是收件匣，寫 code 就是回信：
+
+![收件匣](docs/inbox.png)
+
+提示以附件呈現，評測結果附上解題時間：
+
+![評測結果與提示](docs/accepted.png)
+
+深色主題與 Vim 模式：
+
+![深色模式與 Vim](docs/dark-vim.png)
+
 | LeetCode | Outlook 介面 |
 | --- | --- |
 | 題目列表 | 收件匣（未解 = 未讀、粗體藍字） |
@@ -20,9 +32,10 @@
 
 ## 安裝
 
-1. 打開 `chrome://extensions`（Edge：`edge://extensions`），開啟「開發人員模式」。
-2. 「載入未封裝項目」，選這個資料夾。
-3. 登入 leetcode.com（或 leetcode.cn），打開 `/problemset/` 或任一 `/problems/<slug>/`。
+1. 從 [Releases](../../releases) 下載 zip 並解壓縮到固定的資料夾（或直接 clone 這個 repo）。
+2. 打開 `chrome://extensions`（Edge：`edge://extensions`），開啟「開發人員模式」。
+3. 「載入未封裝項目」，選這個資料夾。
+4. 登入 leetcode.com（或 leetcode.cn），打開 `/problemset/` 或任一 `/problems/<slug>/`。
 
 載入不需要 build：編輯器已預先打包成 `src/vendor/editor.bundle.js`。
 只有修改 `editor/editor.js` 時才需要重新打包：`npm install && npm run build`（esbuild，幾十毫秒）。
@@ -71,6 +84,17 @@ src/outlook.css  樣式；隱藏原頁面的規則掛在 html.lco-on 底下
 ```
 
 所有請求都是同源呼叫 LeetCode 本身，使用你已登入的 session，不會送到其他地方。
+
+## 發布新版
+
+1. 更新 `manifest.json`、`package.json` 的版本號與 `CHANGELOG.md`，commit 後加上 tag `v<版本>`。
+2. `npm run package` 產生 `dist/leetcode-outlook-<版本>.zip`，附在 GitHub Release。
+
+## 隱私與聲明
+
+不蒐集任何資料，詳見 [PRIVACY.md](PRIVACY.md)。
+
+這是獨立開發的非官方作品，與 LeetCode、Microsoft 無關，亦未獲其授權或背書。LeetCode 與 Outlook 為其各自所有者的商標。
 
 ## 已知限制
 

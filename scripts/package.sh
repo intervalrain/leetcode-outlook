@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds dist/leetcode-outlook-<version>.zip for the Chrome Web Store: only what the extension needs at run time.
+# Builds dist/leetcode-outlook-<version>.zip for a GitHub release: only what the extension needs at run time.
 set -eu
 cd "$(dirname "$0")/.."
 version=$(node -p "require('./manifest.json').version")
