@@ -141,6 +141,25 @@ globalThis.LCOI18n = (() => {
     nothingSelected: '沒有選取任何項目',
     cannotLoad: '無法載入郵件',
 
+    // Reviews in To Do
+    todoTitle: '今天該複習的題目',
+    todoEmpty: '今天沒有要複習的題目',
+    todoEmptyNote: '打開任一題已解出的題目，按「加入待辦事項」，它就會在 1、3、7、14、30 天後回來',
+    todoCount: (n) => `${n} 題待複習`,
+    addReview: '加入待辦事項',
+    addReviewTitle: '明天開始複習這一題，間隔會逐次拉長',
+    nextReview: (day) => `下次複習：${day}`,
+    reviewDue: '今天該複習了',
+    reviewDueSince: (day) => `複習日：${day}`,
+    postponeReview: '延後一天',
+    postponeReviewTitle: '明天再複習這一題',
+    removeReview: '從待辦事項移除',
+    removeReviewTitle: '不再複習這一題',
+    attemptNote: '這是複習：從預設程式碼重新作答。',
+    attemptKeepsDraft: '這是複習：從預設程式碼重新作答。你之前的草稿還在。',
+    restoreDraft: '恢復之前的草稿',
+    restoreDraftTitle: '顯示你之前的草稿。從待辦事項重新打開，就會回到這次的作答',
+
     // Earlier submissions
     history: '顯示較早的郵件',
     historyTitle: '顯示或隱藏你以前提交的解答',
@@ -346,6 +365,25 @@ globalThis.LCOI18n = (() => {
     selectItem: 'Select an item to read',
     nothingSelected: 'Nothing is selected',
     cannotLoad: 'Could not load the mail',
+
+    // Reviews in To Do
+    todoTitle: 'Problems to review today',
+    todoEmpty: 'Nothing to review today',
+    todoEmptyNote: 'Open any solved problem and choose "Add to To Do". It comes back after 1, 3, 7, 14 and 30 days',
+    todoCount: (n) => (n === 1 ? '1 problem to review' : `${n} problems to review`),
+    addReview: 'Add to To Do',
+    addReviewTitle: 'Review this problem from tomorrow, at growing intervals',
+    nextReview: (day) => `Next review: ${day}`,
+    reviewDue: 'Review due',
+    reviewDueSince: (day) => `Review due ${day}`,
+    postponeReview: 'Postpone a day',
+    postponeReviewTitle: 'Review this problem tomorrow',
+    removeReview: 'Remove from To Do',
+    removeReviewTitle: 'Stop reviewing this problem',
+    attemptNote: 'This is a review: start again from the default code.',
+    attemptKeepsDraft: 'This is a review: start again from the default code. Your earlier draft is kept.',
+    restoreDraft: 'Restore earlier draft',
+    restoreDraftTitle: 'Show your earlier draft. Open the problem from To Do to return to this attempt',
 
     // Earlier submissions
     history: 'Show earlier messages',

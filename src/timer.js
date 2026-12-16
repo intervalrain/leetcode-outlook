@@ -98,6 +98,8 @@ globalThis.LCOTimer = (() => {
         collect();
         return record?.ms ?? 0;
       },
+      // Only for a problem that is not open.
+      forget: (forgotten) => localStorage.removeItem(keyFor(forgotten)),
       // Solved: freeze at the time of submission. The user may have opened another problem since.
       finish(solvedSlug, ms) {
         const solved = { ms, paused: true };

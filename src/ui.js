@@ -47,6 +47,8 @@ globalThis.LCOUi = (() => {
   const initials = (title) =>
     title.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   const avatar = (text, seed = text) => `<span class="lco-avatar" style="--hue:${hue(seed)}">${esc(text)}</span>`;
+  // day: '2026-12-31', in the user's time zone
+  const date = (day) => new Date(`${day}T00:00`).toLocaleDateString(t('locale'), { dateStyle: 'medium' });
   const now = () => new Date().toLocaleTimeString(t('locale'), { hour: '2-digit', minute: '2-digit' });
   // 754000 -> "12:34", from one hour on "1:02:03"
   function duration(ms) {
@@ -82,10 +84,10 @@ globalThis.LCOUi = (() => {
       </div>
     </header>
     <nav class="lco-rail">
-      <button class="is-active" title="${t('mailTitle')}">${icon('mail')}</button>
+      <button class="is-active" data-view="mail" title="${t('mailTitle')}" aria-label="${t('mail')}">${icon('mail')}</button>
       <button title="${t('decoration', t('calendar'))}">${icon('calendar')}</button>
       <button title="${t('decoration', t('people'))}">${icon('people')}</button>
-      <button title="${t('decoration', t('todo'))}">${icon('todo')}</button>
+      <button data-view="todo" title="${t('todoTitle')}" aria-label="${t('todo')}" id="lco-todo-btn">${icon('todo')}<span class="lco-rail-count" id="lco-todo-count"></span></button>
     </nav>
     <div class="lco-tabs">
       <button class="lco-menu-btn" data-action="toggleFolders" title="${t('toggleFoldersTitle')}" aria-label="${t('toggleFoldersTitle')}">${icon('menu')}</button>
@@ -155,8 +157,8 @@ globalThis.LCOUi = (() => {
       )
       .join('');
 
-  // opts: { selected, daily, tags: [display names] }
-  const row = (p, { selected = false, daily = false, tags = [] } = {}) => `
+  // opts: { selected, daily, tags: [display names], review: due date in To Do }
+  const row = (p, { selected = false, daily = false, tags = [], review = null } = {}) => `
     <li class="lco-row ${p.status !== 'ac' ? 'is-unread' : ''} ${selected ? 'is-selected' : ''} ${daily ? 'is-flagged' : ''}" data-slug="${esc(p.slug)}">
       ${avatar(initials(p.title), p.slug)}
       <div class="lco-row-main">
@@ -165,13 +167,21 @@ globalThis.LCOUi = (() => {
           <span class="lco-meta">${daily ? `<span class="lco-flag" title="${t('daily')}">${icon('flag')}</span>` : ''}${p.paid ? icon('lock') : ''}${esc(p.difficulty)}</span>
         </div>
         <div class="lco-subject">${esc(p.title)}</div>
-        <div class="lco-preview">${t('preview', t(STATUS_TEXT[p.status] ?? 'statusUnread'), (p.acRate * 100).toFixed(1))}</div>
+        <div class="lco-preview">${review ? t('reviewDueSince', date(review)) : t('preview', t(STATUS_TEXT[p.status] ?? 'statusUnread'), (p.acRate * 100).toFixed(1))}</div>
+        ${review ? `<div class="lco-review">${reviewButtons(true)}</div>` : ''}
         ${tags.length ? `<div class="lco-row-tags">${tags.map((tag) => `<span class="lco-tag">${esc(tag)}</span>`).join('')}</div>` : ''}
       </div>
     </li>`;
 
-  const compose = (q, snippets, lang) => `
+  const attemptNote = (attempt) => `
+    <div class="lco-attempt" id="lco-attempt">
+      <span>${t(attempt === 'restorable' ? 'attemptKeepsDraft' : 'attemptNote')}</span>
+      ${attempt === 'restorable' ? `<button class="lco-secondary" data-action="restoreDraft" title="${t('restoreDraftTitle')}">${icon('reset')}${t('restoreDraft')}</button>` : ''}
+    </div>`;
+
+  const compose = (q, snippets, lang, attempt) => `
     <div class="lco-card lco-compose">
+      ${attempt ? attemptNote(attempt) : ''}
       <div class="lco-compose-bar">
         <button class="lco-primary" data-action="submit" title="${t('submitTitle')}">${icon('sent')}${t('submit')}</button>
         <button class="lco-secondary" data-action="run" title="${t('runTitle')}">${icon('play')}${t('run')}</button>
@@ -248,9 +258,11 @@ ${esc(code)}</pre>
     ${usable ? `<button class="lco-secondary" data-action="useCode" title="${t('useCodeTitle')}">${icon('reply')}${t('useCode')}</button>` : ''}`;
   const pastError = (message) => retry('loadSubmission', t('pastFailed'), message);
 
-  const reading = (q, snippets, lang) => `
+  // attempt: 'fresh' in a review, 'restorable' if there is also an earlier draft.
+  const reading = (q, snippets, lang, attempt) => `
     <div class="lco-card lco-read-head">
       <h1 class="lco-read-subject">${esc(q.title)}</h1>
+      <div class="lco-review" data-review></div>
       <div class="lco-tags">${(q.topicTags ?? []).map((tag) => `<span class="lco-tag">${esc(tag.name)}</span>`).join('')}</div>
     </div>
     <div class="lco-card">
@@ -271,7 +283,7 @@ ${esc(code)}</pre>
     </div>
     ${history()}
     <div id="lco-thread"></div>
-    ${snippets.length ? compose(q, snippets, lang) : ''}`;
+    ${snippets.length ? compose(q, snippets, lang, attempt) : ''}`;
 
   const judgeHead = (kind, status = now()) => `
     <div class="lco-card-head">
@@ -319,6 +331,7 @@ ${esc(code)}</pre>
         ${facts.length ? `<dl class="lco-kv">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
         ${blocks.map(([k, v]) => `<div class="lco-label">${k}</div><pre class="lco-pre">${esc(v)}</pre>`).join('')}
         ${failedCase ? `<button class="lco-secondary lco-add-case" data-action="addCase" title="${t('addCaseTitle')}" data-case="${esc(failedCase)}">${icon('new')}<span>${t('addCase')}</span></button>` : ''}
+        ${kind === 'submit' && ok ? '<div class="lco-review" data-review></div>' : ''}
       </div>`;
   }
 
@@ -330,9 +343,20 @@ ${esc(code)}</pre>
   const state = (iconName, title, detail = '') =>
     `<div class="lco-empty">${icon(iconName)}<p>${esc(title)}</p><small>${esc(detail)}</small></div>`;
   const empty = () => state('mail', t('selectItem'), t('nothingSelected'));
+  const emptyTodo = () => state('todo', t('todoEmpty'), t('todoEmptyNote'));
   const emptyList = () => state('inbox', t('nothingHere'), t('noMatches'));
   const errorState = (message) => state('mail', t('cannotLoad'), message);
   const loading = () => '<div class="lco-empty"><span class="lco-spinner"></span></div>';
+
+  const reviewButtons = (due) => `
+    ${due ? `<button class="lco-secondary" data-action="postponeReview" title="${t('postponeReviewTitle')}">${t('postponeReview')}</button>` : ''}
+    <button class="lco-secondary" data-action="removeReview" title="${t('removeReviewTitle')}">${t('removeReview')}</button>`;
+
+  // entry: the scheduled review of the open problem, or null.
+  const review = (entry, due) =>
+    entry
+      ? `<span>${due ? t('reviewDue') : t('nextReview', date(entry.due))}</span>${reviewButtons(due)}`
+      : `<button class="lco-secondary" data-action="addReview" title="${t('addReviewTitle')}">${icon('todo')}${t('addReview')}</button>`;
 
   const themeIcon = (dark) => icon(dark ? 'sun' : 'moon');
 
@@ -368,5 +392,5 @@ ${esc(code)}</pre>
       <div class="lco-filter-foot"><button class="lco-secondary" data-action="clearFilters">${t('filterClear')}</button></div>`;
   }
 
-  return { shell, duration, folders, filterMenu, themeIcon, row, reading, pendingCard, resultCard, historyLoading, historyEmpty, historyOlder, historyError, pastSubmission, pastCode, pastError, errorCard, empty, emptyList, errorState, loading };
+  return { shell, duration, review, emptyTodo, folders, filterMenu, themeIcon, row, reading, pendingCard, resultCard, historyLoading, historyEmpty, historyOlder, historyError, pastSubmission, pastCode, pastError, errorCard, empty, emptyList, errorState, loading };
 })();

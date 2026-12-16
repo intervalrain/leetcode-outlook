@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- 新增：「待辦事項」複習排程，把已解出的題目加入後，會在 1、3、7、14、30 天後回來複習
+
 ## 0.7.0 (2026-12-16)
 
 - 移除：不再支援 leetcode.cn，只支援 leetcode.com。leetcode.com 上的草稿、解題時間與設定都會保留
