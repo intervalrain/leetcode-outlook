@@ -400,7 +400,6 @@
       selected: p.slug === state.slug,
       daily: isDaily(p),
       review: state.view === 'todo' && reviews.get(p.slug)?.due,
-      tags: p.tags.slice(0, 3).map((tag) => state.tags?.names[tag] ?? tag),
     });
 
   function showMore() {
@@ -755,6 +754,9 @@
     },
     daily() {
       if (state.daily) openProblem(state.daily.slug);
+    },
+    toggleTopics(button) {
+      toggleRow(button, $('#lco-topics'));
     },
     toggleHint(button) {
       toggleRow(button, els.read.querySelector(`[data-hint-body="${button.dataset.hint}"]`));

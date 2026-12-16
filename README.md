@@ -27,11 +27,11 @@ Dark theme and Vim mode:
 | Problem list | Inbox (unsolved = unread, in bold blue) |
 | Solved / attempted | Sent Items / Drafts |
 | Easy / Medium / Hard | Folders under "Categories" |
-| Topic tags | Folders under "Tags", those with the most problems first. The first 12 are shown, and "More" shows the rest. Each mail in the list also shows its first 3 tags |
+| Topic tags | Folders under "Tags", those with the most problems first. The first 12 are shown, and "More" shows the rest. |
 | Your lists | Folders under "My Lists", for the lists you created or saved, with the number of unsolved problems. They are read-only here: "Manage on LeetCode" opens LeetCode's own page, and changes appear after a reload |
 | Daily Challenge | A "Daily Challenge" folder and ribbon button. The problem has a red flag in the list |
 | Past daily challenges | "Calendar" in the left rail: one page per month. Icons and text show which challenges are completed, missed, solved on another day, or today's. Choose one to open it in the mail view |
-| Problem statement | The body of the mail, with its topic tags as categories |
+| Problem statement | The body of the mail, without its topics, which may give away the solution: "…" at the right of the title shows them |
 | Hints | Attachments named "Hint 1.txt" and so on. They are closed at first, so nothing is spoiled |
 | Writing code | An inline reply: a CodeMirror 6 editor with the colors and shortcuts of VS Code. Drafts are saved in localStorage |
 | Filter / sort | The filter button at the top right of the list: status, difficulty (several), tags (several, all must match) and hiding Premium. Sort by number, difficulty, acceptance rate (both ways) or title. Your choice is remembered |
