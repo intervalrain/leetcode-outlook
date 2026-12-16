@@ -29,6 +29,7 @@
 | Easy / Medium / Hard | 「分類」資料夾 |
 | Topic tags 分群 | 「標籤」資料夾：依題數排序，預設列前 12 個，「更多」展開全部；列表每封信也會標出前 3 個標籤 |
 | Daily Challenge | 「每日挑戰」資料夾 + 工具列按鈕，該題在列表中以紅旗標幟 |
+| 歷來的每日挑戰 | 左側的「行事曆」：每月一頁，用圖示和文字標出已完成、錯過、非當天解出和今天的挑戰；點一題就會在郵件中打開 |
 | 題目敘述 | 信件內文，Topic tags = 類別標籤 |
 | Hints | 信件附件「提示 1.txt」…，點一下展開，預設收起不劇透 |
 | 寫 code | 內嵌回覆視窗：CodeMirror 6 編輯器，VS Code 配色與快捷鍵，草稿自動存在 localStorage |
@@ -56,6 +57,7 @@
 介面：
 
 - `Ctrl/⌘ + Enter`：傳送（Submit）　`Ctrl/⌘ + '`：測試（用「測資」欄位的內容 Run）
+- 信件列表：按 `Tab` 進入後，用 `↑` `↓` `Home` `End` 移動，`Enter` 打開題目
 - Vim 模式：`Esc` 只給 Vim 用，老闆鍵改為 `:q`（再按 `Esc` 回來）
 - `Esc`：依序關閉篩選選單／編輯器的搜尋或補全 → 離開編輯器 → 切換「老闆鍵」空白收件匣
 
@@ -90,7 +92,7 @@ editor/editor.js CodeMirror 6 設定（VS Code 配色、快捷鍵、語言對照
 src/settings.js  設定預設值與讀寫（content script 與 popup 共用，唯一一份）
 src/i18n.js      所有介面文字，中英文各一份；新增文字時兩種語言都要加
 src/boot.js      document_start 同步執行：讀 localStorage 快取，在 <html> 加 class，避免原頁面閃現
-src/api.js       LeetCode 自家端點：/api/problems/all/、/graphql/（題目、標籤、每日挑戰、歷次提交）、interpret_solution、submit、check 輪詢
+src/api.js       LeetCode 自家端點：/api/problems/all/、/graphql/（題目、標籤、每日挑戰、每月挑戰、歷次提交）、interpret_solution、submit、check 輪詢
 src/ui.js        純函式渲染（資料 → HTML 字串），題目內容會先 sanitize
 src/timer.js     每題碼錶（localStorage），不碰 DOM
 src/review.js    複習排程（localStorage），不碰 DOM

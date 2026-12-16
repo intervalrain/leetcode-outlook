@@ -143,6 +143,33 @@ html.lco-dark .lco-avatar { background: hsl(var(--hue, 210) 45% 24%); color: hsl
 html.lco-dark .lco-rail-count { color: #0a0a0a; }
 .lco-rail-count:empty { display: none; }
 
+/* ---------- Calendar ---------- */
+.lco-calendar { display: none; flex-direction: column; min-height: 0; overflow: auto; padding: 12px 16px; background: var(--pane); border-radius: 8px; box-shadow: var(--shadow); }
+.is-calendar .lco-main { grid-template-columns: minmax(0, 1fr); }
+.is-calendar .lco-main > :not(.lco-calendar) { display: none; }
+.is-calendar .lco-calendar { display: flex; }
+#lco-root button:disabled { opacity: .45; cursor: default; }
+.lco-calendar-head { display: flex; align-items: center; gap: 4px; margin-bottom: 10px; }
+.lco-calendar-head h1 { margin: 0 12px; font-size: 18px; font-weight: 600; }
+.lco-calendar-head .lco-ghost .lco-icon { transform: rotate(-90deg); }
+.lco-calendar table { flex: 1; width: 100%; border-collapse: collapse; table-layout: fixed; }
+.lco-calendar th { height: 24px; color: var(--subtle); font-size: 12px; font-weight: 600; text-align: left; }
+.lco-calendar th, .lco-calendar td { padding: 4px 6px; border: 1px solid var(--line); vertical-align: top; }
+.lco-calendar td { height: 94px; }
+.lco-calendar td.is-today { border-top: 3px solid var(--accent); background: var(--tint); }
+.lco-day { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 12px; }
+.is-today .lco-day { color: var(--accent); font-weight: 600; }
+#lco-root .lco-event { display: block; width: 100%; padding: 4px 6px; border-left: 3px solid var(--event); border-radius: 4px; background: color-mix(in srgb, var(--event) 12%, var(--pane)); text-align: left; }
+#lco-root .lco-event:hover { background: color-mix(in srgb, var(--event) 22%, var(--pane)); }
+.lco-event b, .lco-event small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lco-event b { display: block; font-size: 13px; font-weight: 600; }
+.lco-event small { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12px; }
+.lco-event .lco-icon { width: 13px; height: 13px; color: var(--event); }
+.lco-event.is-completed { --event: var(--ok); }
+.lco-event.is-solved { --event: var(--purple); }
+.lco-event.is-missed { --event: var(--bad); }
+.lco-event.is-open { --event: var(--accent); }
+
 /* ---------- Folder pane ---------- */
 .lco-folders { min-height: 0; overflow: auto; }
 #lco-root .lco-folder-group { width: 100%; height: 32px; margin-top: 4px; padding: 0 6px; border-radius: 4px; font-weight: 600; }
@@ -207,6 +234,8 @@ html.lco-dark .lco-rail-count { color: #0a0a0a; }
 }
 .lco-row:hover { background: var(--hover); }
 .lco-row.is-selected { background: var(--selected); }
+#lco-root .lco-row:focus { outline: none; }
+#lco-root .lco-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
 .lco-row.is-unread::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--accent); }
 .lco-row-main { flex: 1; min-width: 0; }
 .lco-row-line { display: flex; justify-content: space-between; gap: 8px; }

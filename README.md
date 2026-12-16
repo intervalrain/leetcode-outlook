@@ -29,6 +29,7 @@ Dark theme and Vim mode:
 | Easy / Medium / Hard | Folders under "Categories" |
 | Topic tags | Folders under "Tags", those with the most problems first. The first 12 are shown, and "More" shows the rest. Each mail in the list also shows its first 3 tags |
 | Daily Challenge | A "Daily Challenge" folder and ribbon button. The problem has a red flag in the list |
+| Past daily challenges | "Calendar" in the left rail: one page per month. Icons and text show which challenges are completed, missed, solved on another day, or today's. Choose one to open it in the mail view |
 | Problem statement | The body of the mail, with its topic tags as categories |
 | Hints | Attachments named "Hint 1.txt" and so on. They are closed at first, so nothing is spoiled |
 | Writing code | An inline reply: a CodeMirror 6 editor with the colors and shortcuts of VS Code. Drafts are saved in localStorage |
@@ -56,6 +57,7 @@ Only after changing `editor/editor.js` do you need to bundle it again: `npm ci &
 Interface:
 
 - `Ctrl/⌘ + Enter`: Send (submit). `Ctrl/⌘ + '`: Run (on the content of "Test cases")
+- Mail list: reach it with `Tab`, move with `↑` `↓` `Home` `End`, and open a problem with `Enter`
 - Vim mode: `Esc` belongs to Vim, and the boss key becomes `:q` (press `Esc` to come back)
 - `Esc`, one step at a time: closes the filter menu, or the search or suggestions of the editor → leaves the editor → switches the boss key, an empty inbox
 
@@ -90,7 +92,7 @@ editor/editor.js CodeMirror 6 setup (VS Code colors, shortcuts, languages), bund
 src/settings.js  defaults, loading and saving of the settings (the only copy, shared by the content script and the popup)
 src/i18n.js      every text of the interface, in Chinese and English; add a new text in both
 src/boot.js      runs synchronously at document_start: reads a localStorage cache and sets classes on <html>, so the original page never flashes
-src/api.js       LeetCode's own endpoints: /api/problems/all/, /graphql/ (problems, tags, daily challenge, past submissions), interpret_solution, submit, polling check
+src/api.js       LeetCode's own endpoints: /api/problems/all/, /graphql/ (problems, tags, daily challenge, challenges of a month, past submissions), interpret_solution, submit, polling check
 src/ui.js        pure rendering (data → HTML string); problem statements are sanitized first
 src/timer.js     the stopwatch of each problem (localStorage); does not touch the DOM
 src/review.js    the schedule of reviews (localStorage); does not touch the DOM

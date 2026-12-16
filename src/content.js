@@ -137,8 +137,10 @@
   const state = {
     problems: [],
     visible: [], // problems in the current folder + search
+    current: 0, // index of the row that has, or gets, the keyboard focus
     shown: 0, // rows rendered so far (list grows on scroll)
-    view: 'mail', // or 'todo': what the list shows
+    view: 'mail', // 'mail' | 'todo' (what the list shows) | 'calendar' (instead of the list and the reading pane)
+    calendar: null, // { month: '2026-12', today, days, error }
     folder: 'inbox',
     query: '',
     slug: slugFromPath(),
@@ -164,6 +166,7 @@
     folders: $('#lco-folders'),
     rows: $('#lco-rows'),
     read: $('#lco-read'),
+    calendar: $('#lco-calendar'),
     title: $('#lco-folder-title'),
     count: $('#lco-list-count'),
     filterBtn: $('#lco-filter-btn'),
@@ -224,8 +227,12 @@
       if (sort) state.visible.sort(sort);
     }
 
+    const focused = focusedRow()?.dataset.slug;
     const active = todo ? 0 : activeFilterCount(filters);
     state.shown = 0;
+    state.current = 0;
+    els.rows.setAttribute('role', todo || !state.visible.length ? 'list' : 'listbox');
+    els.rows.setAttribute('aria-label', folder.name);
     els.count.textContent =
       t('count', state.visible.length) + (active ? t('filtered') : '') + (!todo && filters.tags.length && !state.tags ? t('tagsLoading') : '');
     els.filterBadge.textContent = active || '';
@@ -233,15 +240,55 @@
     els.rows.scrollTop = 0;
     els.rows.innerHTML = state.visible.length ? '' : `<li class="lco-list-state">${todo && !state.query.trim() ? ui.emptyTodo() : ui.emptyList()}</li>`;
     showMore();
+    // The same problem keeps the focus. If it is gone, so is the focus: then the first row gets it.
+    if (focused) moveTo(Math.max(state.visible.findIndex((p) => p.slug === focused), 0));
   }
 
   function showView(view) {
     state.view = view;
     root.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('is-active', b.dataset.view === view));
     closeFilterMenu();
+    root.classList.toggle('is-calendar', view === 'calendar');
+    // These act on a problem that cannot be seen now.
+    root.querySelectorAll('.lco-ribbon :is([data-action="reply"], [data-action="run"], [data-action="submit"], [data-action="prev"], [data-action="next"])').forEach((b) => (b.disabled = view === 'calendar'));
+    if (view === 'calendar') loadMonth(null);
     renderFolders();
     renderList();
     markSelected();
+  }
+
+  // ---------- Calendar ----------
+  const FIRST_MONTH = '2020-04'; // the first daily challenges
+
+  // LeetCode knows which day is completed on time. A problem solved on another day is told apart,
+  // so that a day one has caught up with is not "missed" for ever.
+  function challengeStatus(day) {
+    if (day.finished) return 'completed';
+    if (day.date === state.calendar.today) return 'open';
+    return problemOf(day.slug)?.status === 'ac' ? 'solved' : 'missed';
+  }
+
+  const renderCalendar = () => (els.calendar.innerHTML = ui.calendar({ ...state.calendar, first: FIRST_MONTH, status: challengeStatus }));
+
+  // month: '2026-12', or null for the current one. A new challenge starts at midnight UTC.
+  async function loadMonth(month) {
+    const calendar = { month: month ?? new Date().toISOString().slice(0, 7) };
+    state.calendar = calendar;
+    renderCalendar();
+    try {
+      const { today, days } = await api.getMonth(...calendar.month.split('-').map(Number));
+      if (state.calendar !== calendar) return; // another month was chosen while loading
+      if (month === null && !today.startsWith(calendar.month)) return loadMonth(today.slice(0, 7)); // the clock is wrong
+      Object.assign(calendar, { today, days });
+    } catch (err) {
+      calendar.error = err.message;
+    }
+    if (state.calendar === calendar) renderCalendar();
+  }
+
+  function stepMonth(delta) {
+    const [year, month] = state.calendar.month.split('-').map(Number);
+    return loadMonth(new Date(Date.UTC(year, month - 1 + delta, 1)).toISOString().slice(0, 7));
   }
 
   // ---------- Reviews ----------
@@ -261,8 +308,29 @@
     markSelected();
   }
 
-  const rowHtml = (p) =>
+  const focusedRow = () => document.activeElement?.closest?.('.lco-row');
+
+  // Makes a row the one that Tab reaches.
+  function setCurrent(index) {
+    while (state.shown <= index && state.shown < state.visible.length) showMore();
+    els.rows.children[state.current]?.setAttribute('tabindex', '-1');
+    state.current = index;
+    els.rows.children[index]?.setAttribute('tabindex', '0');
+  }
+
+  function moveTo(index) {
+    if (!state.visible.length) return;
+    setCurrent(Math.min(Math.max(index, 0), state.visible.length - 1));
+    const row = els.rows.children[state.current];
+    row.focus({ preventScroll: true });
+    row.scrollIntoView({ block: 'nearest' });
+  }
+
+  const rowHtml = (p, index) =>
     ui.row(p, {
+      position: index + 1,
+      total: state.visible.length,
+      current: index === state.current,
       selected: p.slug === state.slug,
       daily: isDaily(p),
       review: state.view === 'todo' && reviews.get(p.slug)?.due,
@@ -271,26 +339,37 @@
 
   function showMore() {
     const next = state.visible.slice(state.shown, state.shown + PAGE_SIZE);
-    els.rows.insertAdjacentHTML('beforeend', next.map(rowHtml).join(''));
+    els.rows.insertAdjacentHTML('beforeend', next.map((p, i) => rowHtml(p, state.shown + i)).join(''));
     state.shown += next.length;
   }
 
   function markSelected() {
-    root.querySelectorAll('.lco-row.is-selected').forEach((r) => r.classList.remove('is-selected'));
+    const select = (row, selected) => {
+      row.classList.toggle('is-selected', selected);
+      if (row.hasAttribute('aria-selected')) row.setAttribute('aria-selected', selected);
+    };
+    root.querySelectorAll('.lco-row.is-selected').forEach((row) => select(row, false));
     const index = state.visible.findIndex((p) => p.slug === state.slug);
     if (index < 0) return;
     while (state.shown <= index) showMore();
-    const row = root.querySelector(`.lco-row[data-slug="${CSS.escape(state.slug)}"]`);
-    row?.classList.add('is-selected');
-    row?.scrollIntoView({ block: 'nearest' });
+    const row = els.rows.children[index];
+    select(row, true);
+    if (focusedRow()) return; // someone is moving through the list: leave the focus and the scrolling alone
+    setCurrent(index);
+    row.scrollIntoView({ block: 'nearest' });
   }
 
   function updateStatus(slug, status) {
     const problem = state.problems.find((p) => p.slug === slug);
     if (!problem || problem.status === 'ac') return; // never downgrade a solved problem
     problem.status = status;
-    const row = root.querySelector(`.lco-row[data-slug="${CSS.escape(slug)}"]`);
-    if (row) row.outerHTML = rowHtml(problem);
+    const index = state.visible.indexOf(problem);
+    const row = index >= 0 && els.rows.children[index];
+    if (row) {
+      const focused = row === focusedRow();
+      row.outerHTML = rowHtml(problem, index);
+      if (focused) moveTo(index);
+    }
     renderFolders();
   }
 
@@ -384,6 +463,7 @@
 
   // review: opened from To Do
   async function openProblem(slug, { review = false } = {}) {
+    if (state.view === 'calendar') showView('mail');
     state.slug = slug;
     state.attempt = review && reviews.isDue(slug);
     // replaceState, not pushState: a popstate would wake up LeetCode's own router underneath.
@@ -613,6 +693,7 @@
     toggleHint(button) {
       toggleRow(button, els.read.querySelector(`[data-hint-body="${button.dataset.hint}"]`));
     },
+    loadMonth: () => loadMonth(state.calendar.month),
     addReview() {
       reviews.add(state.question.titleSlug);
       renderReviews();
@@ -700,13 +781,19 @@
 
   root.addEventListener('click', (e) => {
     if (!e.target.closest('.lco-filter')) closeFilterMenu();
-    const target = e.target.closest('[data-folder], [data-group], [data-tab], [data-view], [data-slug], [data-action]');
+    const target = e.target.closest('[data-folder], [data-group], [data-tab], [data-view], [data-month], [data-challenge], [data-slug], [data-action]');
     if (!target) return;
     if (target.dataset.folder) {
       state.folder = target.dataset.folder;
       showView('mail');
     } else if (target.dataset.view) {
       showView(target.dataset.view);
+    } else if (target.dataset.month) {
+      if (target.dataset.month === 'today') loadMonth(null);
+      else stepMonth(Number(target.dataset.month));
+    } else if (target.dataset.challenge) {
+      showView('mail');
+      openProblem(target.dataset.challenge);
     } else if (target.dataset.group) {
       toggleGroup(target.dataset.group);
     } else if (target.dataset.tab) {
@@ -725,6 +812,7 @@
       clearTimeout(searchTimer);
       searchTimer = setTimeout(() => {
         state.query = e.target.value;
+        if (state.view === 'calendar') showView('mail'); // where the matches are
         renderList();
         markSelected();
       }, 150);
@@ -759,6 +847,21 @@
       e.preventDefault();
       judge(kind);
     }
+  });
+
+  // Only for a row itself, not for the buttons in it.
+  els.rows.addEventListener('keydown', (e) => {
+    if (!e.target.matches('.lco-row') || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    const target = { ArrowUp: state.current - 1, ArrowDown: state.current + 1, Home: 0, End: state.visible.length - 1 }[e.key];
+    if (target !== undefined) moveTo(target);
+    else if (e.key === 'Enter') e.target.click();
+    else return;
+    e.preventDefault();
+  });
+  // Also when a row gets the focus from a click.
+  els.rows.addEventListener('focusin', (e) => {
+    const index = [...els.rows.children].indexOf(e.target.closest('.lco-row'));
+    if (index >= 0 && index !== state.current) setCurrent(index);
   });
 
   els.rows.addEventListener('scroll', () => {
@@ -820,6 +923,7 @@
   renderList();
   markSelected();
   renderReviews(); // now it is known which problems are solved
+  if (state.view === 'calendar') renderCalendar();
 
   tagsReady.then(() => {
     if (!state.tags) return;

@@ -85,7 +85,7 @@ globalThis.LCOUi = (() => {
     </header>
     <nav class="lco-rail">
       <button class="is-active" data-view="mail" title="${t('mailTitle')}" aria-label="${t('mail')}">${icon('mail')}</button>
-      <button title="${t('decoration', t('calendar'))}">${icon('calendar')}</button>
+      <button data-view="calendar" title="${t('calendarTitle')}" aria-label="${t('calendar')}">${icon('calendar')}</button>
       <button title="${t('decoration', t('people'))}">${icon('people')}</button>
       <button data-view="todo" title="${t('todoTitle')}" aria-label="${t('todo')}" id="lco-todo-btn">${icon('todo')}<span class="lco-rail-count" id="lco-todo-count"></span></button>
     </nav>
@@ -137,6 +137,7 @@ globalThis.LCOUi = (() => {
         <ul class="lco-rows" id="lco-rows"></ul>
       </section>
       <article class="lco-read" id="lco-read"></article>
+      <section class="lco-calendar" id="lco-calendar"></section>
     </div>
     <div class="lco-boss">${icon('inbox')}<p>${t('nothingHere')}</p><small>${t('nothingToShow')}</small></div>`;
 
@@ -157,9 +158,13 @@ globalThis.LCOUi = (() => {
       )
       .join('');
 
-  // opts: { selected, daily, tags: [display names], review: due date in To Do }
-  const row = (p, { selected = false, daily = false, tags = [], review = null } = {}) => `
-    <li class="lco-row ${p.status !== 'ac' ? 'is-unread' : ''} ${selected ? 'is-selected' : ''} ${daily ? 'is-flagged' : ''}" data-slug="${esc(p.slug)}">
+  // opts: { selected, daily, tags: [display names], review: due date in To Do, position, total, current: the row that Tab reaches }
+  function row(p, { selected = false, daily = false, tags = [], review = null, position = 1, total = 1, current = false } = {}) {
+    const status = review ? t('reviewDueSince', date(review)) : t(STATUS_TEXT[p.status] ?? 'statusUnread');
+    const label = [p.title, `#${p.id}`, p.difficulty, status, daily && t('daily'), p.paid && 'Premium'].filter(Boolean).join(', ');
+    // An option may not contain buttons, so the rows of To Do are plain list items.
+    return `
+    <li role="${review ? 'listitem' : 'option'}" tabindex="${current ? 0 : -1}" aria-label="${esc(label)}" aria-setsize="${total}" aria-posinset="${position}" ${review ? '' : `aria-selected="${selected}"`} class="lco-row ${p.status !== 'ac' ? 'is-unread' : ''} ${selected ? 'is-selected' : ''} ${daily ? 'is-flagged' : ''}" data-slug="${esc(p.slug)}">
       ${avatar(initials(p.title), p.slug)}
       <div class="lco-row-main">
         <div class="lco-row-line">
@@ -167,11 +172,12 @@ globalThis.LCOUi = (() => {
           <span class="lco-meta">${daily ? `<span class="lco-flag" title="${t('daily')}">${icon('flag')}</span>` : ''}${p.paid ? icon('lock') : ''}${esc(p.difficulty)}</span>
         </div>
         <div class="lco-subject">${esc(p.title)}</div>
-        <div class="lco-preview">${review ? t('reviewDueSince', date(review)) : t('preview', t(STATUS_TEXT[p.status] ?? 'statusUnread'), (p.acRate * 100).toFixed(1))}</div>
+        <div class="lco-preview">${review ? status : t('preview', status, (p.acRate * 100).toFixed(1))}</div>
         ${review ? `<div class="lco-review">${reviewButtons(true)}</div>` : ''}
         ${tags.length ? `<div class="lco-row-tags">${tags.map((tag) => `<span class="lco-tag">${esc(tag)}</span>`).join('')}</div>` : ''}
       </div>
     </li>`;
+  }
 
   const attemptNote = (attempt) => `
     <div class="lco-attempt" id="lco-attempt">
@@ -358,6 +364,43 @@ ${esc(code)}</pre>
       ? `<span>${due ? t('reviewDue') : t('nextReview', date(entry.due))}</span>${reviewButtons(due)}`
       : `<button class="lco-secondary" data-action="addReview" title="${t('addReviewTitle')}">${icon('todo')}${t('addReview')}</button>`;
 
+  // month: '2026-12'. days: undefined while loading. status(day): 'completed' | 'solved' | 'missed' | 'open'
+  const CALENDAR_ICONS = { completed: 'todo', solved: 'reply', missed: 'flag', open: 'mail' };
+  function calendar({ month, first, today, days, error, status }) {
+    const [year, number] = month.split('-').map(Number);
+    const name = new Date(year, number - 1, 1).toLocaleDateString(t('locale'), { year: 'numeric', month: 'long' });
+    const weekday = (i) => new Date(2023, 0, 1 + i).toLocaleDateString(t('locale'), { weekday: 'short' }); // a Sunday
+    const byDate = new Map(days?.map((d) => [d.date, d]));
+    const cell = (n) => {
+      if (n < 1 || n > new Date(year, number, 0).getDate()) return '<td></td>';
+      const date = `${month}-${String(n).padStart(2, '0')}`;
+      const day = byDate.get(date);
+      const state = day && status(day);
+      return `
+        <td class="${date === today ? 'is-today' : ''}">
+          <div class="lco-day"><time datetime="${date}">${n}</time>${date === today ? `<b>${t('today')}</b>` : ''}</div>
+          ${day ? `<button class="lco-event is-${state}" data-challenge="${esc(day.slug)}" title="${esc(t('challengeTitle', day.title))}">
+            <b>${esc(day.title)}</b><small>${icon(CALENDAR_ICONS[state])}${t(`challenge_${state}`)}</small><small>${esc(day.difficulty)}</small>
+          </button>` : ''}
+        </td>`;
+    };
+    const offset = new Date(year, number - 1, 1).getDay();
+    const weeks = Math.ceil((offset + new Date(year, number, 0).getDate()) / 7);
+    const row = (w) => `<tr>${[0, 1, 2, 3, 4, 5, 6].map((d) => cell(w * 7 + d - offset + 1)).join('')}</tr>`;
+    return `
+      <div class="lco-calendar-head">
+        <button class="lco-secondary" data-month="today" title="${t('todayTitle')}">${t('today')}</button>
+        <button class="lco-ghost" data-month="-1" title="${t('previousMonth')}" aria-label="${t('previousMonth')}" ${month <= first ? 'disabled' : ''}>${icon('up')}</button>
+        <button class="lco-ghost" data-month="1" title="${t('nextMonth')}" aria-label="${t('nextMonth')}">${icon('down')}</button>
+        <h1>${name}</h1>
+        ${days || error ? '' : '<span class="lco-spinner lco-spinner-sm"></span>'}
+      </div>
+      ${error
+        ? `<div class="lco-calendar-error">${retry('loadMonth', t('calendarFailed'), error)}</div>`
+        : `<table><thead><tr>${[0, 1, 2, 3, 4, 5, 6].map((i) => `<th scope="col">${weekday(i)}</th>`).join('')}</tr></thead>
+        <tbody>${Array.from({ length: weeks }, (_, w) => row(w)).join('')}</tbody></table>`}`;
+  }
+
   const themeIcon = (dark) => icon(dark ? 'sun' : 'moon');
 
   // tags: [[slug, name]] most common first; empty while they are still loading.
@@ -392,5 +435,5 @@ ${esc(code)}</pre>
       <div class="lco-filter-foot"><button class="lco-secondary" data-action="clearFilters">${t('filterClear')}</button></div>`;
   }
 
-  return { shell, duration, review, emptyTodo, folders, filterMenu, themeIcon, row, reading, pendingCard, resultCard, historyLoading, historyEmpty, historyOlder, historyError, pastSubmission, pastCode, pastError, errorCard, empty, emptyList, errorState, loading };
+  return { shell, duration, review, emptyTodo, calendar, folders, filterMenu, themeIcon, row, reading, pendingCard, resultCard, historyLoading, historyEmpty, historyOlder, historyError, pastSubmission, pastCode, pastError, errorCard, empty, emptyList, errorState, loading };
 })();
