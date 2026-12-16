@@ -154,6 +154,7 @@
     query: '',
     slug: slugFromPath(),
     question: null,
+    unchecked: null, // { slug, entry }: the review removed last with the checkbox
     attempt: false, // the open problem is a review, with its own draft and solve time
     preferredLang: localStorage.getItem('lco:lang') || 'cpp',
     lang: null,
@@ -364,11 +365,15 @@
     els.todoCount.textContent = due || '';
     els.todoBtn.setAttribute('aria-label', due ? `${t('todo')}: ${t('todoCount', due)}` : t('todo'));
     const slug = state.question?.titleSlug;
-    els.read.querySelectorAll('[data-review]').forEach((el) => {
+    if (slug) {
       const entry = reviews.get(slug);
-      const solved = problemOf(slug)?.status === 'ac' || el.closest('.lco-result');
-      el.innerHTML = entry || solved ? ui.review(entry, reviews.isDue(slug)) : '';
-    });
+      const offered = entry || problemOf(slug)?.status === 'ac';
+      const focused = document.activeElement?.dataset.action === 'toggleReview';
+      $('#lco-review-check').innerHTML = offered ? ui.reviewCheck(entry) : '';
+      if (focused) $('#lco-review-check input')?.focus();
+      $('#lco-review-date').innerHTML = entry ? ui.reviewDate(entry, reviews.isDue(slug)) : '';
+      els.read.querySelectorAll('[data-review]').forEach((el) => (el.innerHTML = ui.review(entry, reviews.isDue(slug))));
+    }
     if (state.view !== 'todo') return;
     renderList();
     markSelected();
@@ -764,6 +769,15 @@
     loadLists,
     loadList: () => loadList(openList()),
     loadMonth: () => loadMonth(state.calendar.month),
+    // Checking the box again right away continues the schedule: a slip must not cost the progress.
+    toggleReview() {
+      const slug = state.question.titleSlug;
+      const entry = reviews.get(slug);
+      if (entry) reviews.remove(slug);
+      else reviews.add(slug, state.unchecked?.slug === slug ? state.unchecked.entry : undefined);
+      state.unchecked = entry && { slug, entry };
+      renderReviews();
+    },
     addReview() {
       reviews.add(state.question.titleSlug);
       renderReviews();
