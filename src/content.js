@@ -138,7 +138,8 @@
     problems: [],
     visible: [], // problems in the current folder + search
     shown: 0, // rows rendered so far (list grows on scroll)
-    view: 'mail', // or 'todo': what the list shows
+    view: 'mail', // 'mail' | 'todo' (what the list shows) | 'calendar' (instead of the list and the reading pane)
+    calendar: null, // { month: '2026-12', today, days, error }
     folder: 'inbox',
     query: '',
     slug: slugFromPath(),
@@ -164,6 +165,7 @@
     folders: $('#lco-folders'),
     rows: $('#lco-rows'),
     read: $('#lco-read'),
+    calendar: $('#lco-calendar'),
     title: $('#lco-folder-title'),
     count: $('#lco-list-count'),
     filterBtn: $('#lco-filter-btn'),
@@ -239,9 +241,47 @@
     state.view = view;
     root.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('is-active', b.dataset.view === view));
     closeFilterMenu();
+    root.classList.toggle('is-calendar', view === 'calendar');
+    // These act on a problem that cannot be seen now.
+    root.querySelectorAll('.lco-ribbon :is([data-action="reply"], [data-action="run"], [data-action="submit"], [data-action="prev"], [data-action="next"])').forEach((b) => (b.disabled = view === 'calendar'));
+    if (view === 'calendar') loadMonth(null);
     renderFolders();
     renderList();
     markSelected();
+  }
+
+  // ---------- Calendar ----------
+  const FIRST_MONTH = '2020-04'; // the first daily challenges
+
+  // LeetCode knows which day is completed on time. A problem solved on another day is told apart,
+  // so that a day one has caught up with is not "missed" for ever.
+  function challengeStatus(day) {
+    if (day.finished) return 'completed';
+    if (day.date === state.calendar.today) return 'open';
+    return problemOf(day.slug)?.status === 'ac' ? 'solved' : 'missed';
+  }
+
+  const renderCalendar = () => (els.calendar.innerHTML = ui.calendar({ ...state.calendar, first: FIRST_MONTH, status: challengeStatus }));
+
+  // month: '2026-12', or null for the current one. A new challenge starts at midnight UTC.
+  async function loadMonth(month) {
+    const calendar = { month: month ?? new Date().toISOString().slice(0, 7) };
+    state.calendar = calendar;
+    renderCalendar();
+    try {
+      const { today, days } = await api.getMonth(...calendar.month.split('-').map(Number));
+      if (state.calendar !== calendar) return; // another month was chosen while loading
+      if (month === null && !today.startsWith(calendar.month)) return loadMonth(today.slice(0, 7)); // the clock is wrong
+      Object.assign(calendar, { today, days });
+    } catch (err) {
+      calendar.error = err.message;
+    }
+    if (state.calendar === calendar) renderCalendar();
+  }
+
+  function stepMonth(delta) {
+    const [year, month] = state.calendar.month.split('-').map(Number);
+    return loadMonth(new Date(Date.UTC(year, month - 1 + delta, 1)).toISOString().slice(0, 7));
   }
 
   // ---------- Reviews ----------
@@ -385,6 +425,7 @@
 
   // review: opened from To Do
   async function openProblem(slug, { review = false } = {}) {
+    if (state.view === 'calendar') showView('mail');
     state.slug = slug;
     state.attempt = review && reviews.isDue(slug);
     // replaceState, not pushState: a popstate would wake up LeetCode's own router underneath.
@@ -614,6 +655,7 @@
     toggleHint(button) {
       toggleRow(button, els.read.querySelector(`[data-hint-body="${button.dataset.hint}"]`));
     },
+    loadMonth: () => loadMonth(state.calendar.month),
     addReview() {
       reviews.add(state.question.titleSlug);
       renderReviews();
@@ -697,13 +739,19 @@
 
   root.addEventListener('click', (e) => {
     if (!e.target.closest('.lco-filter')) closeFilterMenu();
-    const target = e.target.closest('[data-folder], [data-group], [data-tab], [data-view], [data-slug], [data-action]');
+    const target = e.target.closest('[data-folder], [data-group], [data-tab], [data-view], [data-month], [data-challenge], [data-slug], [data-action]');
     if (!target) return;
     if (target.dataset.folder) {
       state.folder = target.dataset.folder;
       showView('mail');
     } else if (target.dataset.view) {
       showView(target.dataset.view);
+    } else if (target.dataset.month) {
+      if (target.dataset.month === 'today') loadMonth(null);
+      else stepMonth(Number(target.dataset.month));
+    } else if (target.dataset.challenge) {
+      showView('mail');
+      openProblem(target.dataset.challenge);
     } else if (target.dataset.group) {
       toggleGroup(target.dataset.group);
     } else if (target.dataset.tab) {
@@ -722,6 +770,7 @@
       clearTimeout(searchTimer);
       searchTimer = setTimeout(() => {
         state.query = e.target.value;
+        if (state.view === 'calendar') showView('mail'); // where the matches are
         renderList();
         markSelected();
       }, 150);
@@ -817,6 +866,7 @@
   renderList();
   markSelected();
   renderReviews(); // now it is known which problems are solved
+  if (state.view === 'calendar') renderCalendar();
 
   tagsReady.then(() => {
     if (!state.tags) return;

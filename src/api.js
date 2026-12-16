@@ -103,6 +103,26 @@ globalThis.LCOApi = (() => {
     return { date: record.date, slug: record.question.titleSlug };
   }
 
+  const MONTH_QUERY = `query lcoMonth($year: Int!, $month: Int!) {
+    today: activeDailyCodingChallengeQuestion { date }
+    month: dailyCodingChallengeV2(year: $year, month: $month) {
+      challenges { date userStatus question { title titleSlug difficulty } }
+    }
+  }`;
+
+  // The daily challenges of a month (1-12) and LeetCode's date of today: { today, days: [{ date, slug, title, difficulty, finished }] }.
+  async function getMonth(year, month) {
+    const { data, errors } = await request('/graphql/', { query: MONTH_QUERY, variables: { year, month } });
+    if (errors?.length) throw new Error(errors[0].message);
+    if (!data?.today) throw new Error(t('errorNoDaily'));
+    return {
+      today: data.today.date,
+      days: (data.month?.challenges ?? []).map(({ date, userStatus, question }) => ({
+        date, slug: question.titleSlug, title: question.title, difficulty: question.difficulty, finished: userStatus === 'Finish',
+      })),
+    };
+  }
+
   const HISTORY_PAGE = 20;
   const HISTORY_QUERY = `query lcoHistory($slug: String!, $offset: Int!, $limit: Int!, $lastKey: String) {
     userStatus { isSignedIn }
@@ -156,5 +176,5 @@ globalThis.LCOApi = (() => {
     throw new Error(t('errorTimeout'));
   }
 
-  return { listProblems, listTags, getDaily, getQuestion, listSubmissions, getSubmissionCode, judge };
+  return { listProblems, listTags, getDaily, getMonth, getQuestion, listSubmissions, getSubmissionCode, judge };
 })();

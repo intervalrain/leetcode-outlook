@@ -101,3 +101,18 @@ test('a problem, the daily challenge and the tags are read from the answers of L
   assert.deepEqual(plain(await api.listTags()), { bySlug: { 'two-sum': ['array'] }, names: { array: 'Array' } });
   await assert.rejects(fakeLeetCode(reply({ data: { question: null } })).api.getQuestion('x'));
 });
+
+test('the daily challenges of a month', async () => {
+  const challenge = (date, userStatus) => ({ date, userStatus, question: { title: 'Two Sum', titleSlug: 'two-sum', difficulty: 'Easy' } });
+  const today = { date: '2026-12-16' };
+  const { api, requests } = fakeLeetCode(
+    reply({ data: { today, month: { challenges: [challenge('2026-12-01', 'Finish'), challenge('2026-12-02', 'NotStart')] } } }),
+    reply({ data: { today, month: null } }), // before the first challenge
+  );
+  const december = await api.getMonth(2026, 12);
+  assert.deepEqual(requests[0].body.variables, { year: 2026, month: 12 });
+  assert.equal(december.today, '2026-12-16');
+  assert.deepEqual(december.days.map((d) => `${d.date} ${d.slug} ${d.difficulty} ${d.finished}`), ['2026-12-01 two-sum Easy true', '2026-12-02 two-sum Easy false']);
+  assert.equal((await api.getMonth(2020, 1)).days.length, 0);
+  await assert.rejects(fakeLeetCode(reply({ errors: [{ message: 'Down' }] })).api.getMonth(2026, 12), /Down/);
+});
