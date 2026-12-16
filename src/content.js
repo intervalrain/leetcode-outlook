@@ -367,7 +367,7 @@
     const slug = state.question?.titleSlug;
     if (slug) {
       const entry = reviews.get(slug);
-      const offered = entry || problemOf(slug)?.status === 'ac';
+      const offered = entry || problemOf(slug)?.status === 'ac' || state.unchecked?.slug === slug;
       const focused = document.activeElement?.dataset.action === 'toggleReview';
       $('#lco-review-check').innerHTML = offered ? ui.reviewCheck(entry) : '';
       if (focused) $('#lco-review-check input')?.focus();

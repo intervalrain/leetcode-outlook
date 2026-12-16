@@ -176,6 +176,15 @@ test('unchecking and checking the box again keeps the progress, but only of that
   assert.equal(page.due('add-two-numbers'), '2026-12-18');
 });
 
+test('the box stays after unchecking, also if LeetCode does not report the problem as solved', async () => {
+  const { storage } = await scheduled();
+  const page = await open({ storage, solved: [] }); // signed out, or the progress was reset
+  await page.click(CHECK);
+  assert.equal(page.$(CHECK).checked, false);
+  await page.click(CHECK);
+  assert.equal(page.due(), '2026-12-17');
+});
+
 // An earlier solution and its solve time, with the review due.
 async function withDraft() {
   const page = await scheduled();
