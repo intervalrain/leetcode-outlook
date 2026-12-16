@@ -7,7 +7,8 @@ import { fakeStorage, root } from './load.mjs';
 const TODO = '[data-view="todo"]';
 const MAIL = '[data-view="mail"]';
 const SUBMIT = '.lco-compose [data-action="submit"]';
-const TOP = '.lco-read-head [data-review]';
+const TOP = '.lco-read-head';
+const CHECK = '.lco-read-title [data-action="toggleReview"]';
 const CODE = [{ lang: 'C++', langSlug: 'cpp', code: 'starter' }, { lang: 'Python3', langSlug: 'python3', code: 'starter py' }];
 
 // page.day(n): n days after the start, at noon. page.result: what the judge answers.
@@ -38,7 +39,7 @@ async function open({ storage = fakeStorage(), day = 0, solved = ['two-sum', 'ad
 
 async function scheduled(options) {
   const page = await open(options);
-  await page.click(`${TOP} [data-action="addReview"]`);
+  await page.click(CHECK);
   return page;
 }
 
@@ -78,8 +79,8 @@ test('each Accepted review moves the next one further away, and the last one fin
     await page.submit('Accepted');
   }
   assert.equal(page.due(), undefined);
-  assert.match(page.$(TOP).textContent, /Add to To Do/);
-  await page.click(`${TOP} [data-action="addReview"]`);
+  assert.equal(page.$(CHECK).checked, false);
+  await page.click(CHECK);
   page.day(day + 1);
   assert.equal(page.due(), new Date(Date.UTC(2026, 11, 17 + day)).toISOString().slice(0, 10));
 });
@@ -119,7 +120,7 @@ test('a review can be postponed by a day or removed', async () => {
 
 test('a problem is scheduled only on request', async () => {
   const page = await open({ solved: [] });
-  assert.equal(page.$(TOP).textContent, '');
+  assert.equal(page.$(CHECK), null);
   await page.submit('Accepted');
   assert.equal(page.due(), undefined);
   await page.click('.lco-result [data-action="addReview"]');
@@ -131,9 +132,57 @@ test('a problem is scheduled only on request', async () => {
 
 test('a problem solved before offers To Do at its top, an unsolved one does not', async () => {
   const page = await open({ solved: ['two-sum'] });
-  assert.match(page.$(TOP).textContent, /Add to To Do/);
+  assert.equal(page.$(CHECK).checked, false);
   await page.click('[data-slug="add-two-numbers"]');
-  assert.equal(page.$(TOP).textContent, '');
+  assert.equal(page.$(CHECK), null);
+});
+
+test('the box after the title adds the problem and removes it, and shows the next date', async () => {
+  const page = await open({ solved: ['two-sum'] });
+  const date = () => page.$('#lco-review-date').textContent.trim();
+  assert.equal(date(), '');
+  page.$(CHECK).focus();
+  await page.click(CHECK);
+  assert.equal(page.$(CHECK).checked, true);
+  assert.equal(page.due(), '2026-12-17');
+  assert.equal(date(), 'Next review: Dec 17, 2026');
+  assert.ok(page.$(CHECK).matches(':focus'), 'the keyboard focus stays');
+  await page.click(CHECK);
+  assert.equal(page.$(CHECK).checked, false);
+  assert.equal(page.due(), undefined);
+  assert.equal(date(), '');
+});
+
+test('a due review can be postponed below the title', async () => {
+  const { storage } = await scheduled();
+  const page = await open({ storage, day: 1 });
+  assert.match(page.$('#lco-review-date').textContent, /Review due.*Postpone a day/s);
+  await page.click('#lco-review-date [data-action="postponeReview"]');
+  assert.equal(page.due(), '2026-12-18');
+  assert.equal(page.$('#lco-review-date button'), null);
+});
+
+test('unchecking and checking the box again keeps the progress, but only of that problem', async () => {
+  const { storage } = await scheduled();
+  const page = await open({ storage, day: 1, solved: ['two-sum', 'add-two-numbers'] });
+  await page.submit('Accepted');
+  assert.equal(page.due(), '2026-12-20'); // the second interval
+  await page.click(CHECK);
+  await page.click(CHECK);
+  assert.equal(page.due(), '2026-12-20');
+  await page.click(CHECK);
+  await page.click('[data-slug="add-two-numbers"]');
+  await page.click(CHECK);
+  assert.equal(page.due('add-two-numbers'), '2026-12-18');
+});
+
+test('the box stays after unchecking, also if LeetCode does not report the problem as solved', async () => {
+  const { storage } = await scheduled();
+  const page = await open({ storage, solved: [] }); // signed out, or the progress was reset
+  await page.click(CHECK);
+  assert.equal(page.$(CHECK).checked, false);
+  await page.click(CHECK);
+  assert.equal(page.due(), '2026-12-17');
 });
 
 // An earlier solution and its solve time, with the review due.
@@ -242,7 +291,7 @@ test('the buttons explain themselves in both languages', async () => {
     const page = await open({ storage, language, day: 1 });
     await page.click(TODO);
     await page.click('.lco-row');
-    const buttons = [...page.window.document.querySelectorAll('.lco-review button, .lco-attempt button, .lco-rail button')];
+    const buttons = [...page.window.document.querySelectorAll('.lco-review-check input, .lco-review button, .lco-attempt button, .lco-rail button')];
     assert.ok(buttons.length >= 8);
     for (const button of buttons) assert.ok(button.title.length > 3 && button.title !== button.textContent.trim(), button.outerHTML);
   }

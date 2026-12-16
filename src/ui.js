@@ -274,9 +274,10 @@ ${esc(code)}</pre>
     <div class="lco-card lco-read-head">
       <div class="lco-read-title">
         <h1 class="lco-read-subject">${esc(q.title)}</h1>
+        <span class="lco-review-check" id="lco-review-check"></span>
         ${q.topicTags?.length ? `<button class="lco-ghost" data-action="toggleTopics" title="${t('topicsTitle')}" aria-label="${t('topics')}" aria-expanded="false">${icon('more')}</button>` : ''}
       </div>
-      <div class="lco-review" data-review></div>
+      <div class="lco-review" id="lco-review-date"></div>
       <div class="lco-tags" id="lco-topics" hidden>${(q.topicTags ?? []).map((tag) => `<span class="lco-tag">${esc(tag.name)}</span>`).join('')}</div>
     </div>
     <div class="lco-card">
@@ -362,15 +363,22 @@ ${esc(code)}</pre>
   const errorState = (message) => state('mail', t('cannotLoad'), message);
   const loading = () => '<div class="lco-empty"><span class="lco-spinner"></span></div>';
 
+  const postponeButton = () => `<button class="lco-secondary" data-action="postponeReview" title="${t('postponeReviewTitle')}">${t('postponeReview')}</button>`;
   const reviewButtons = (due) => `
-    ${due ? `<button class="lco-secondary" data-action="postponeReview" title="${t('postponeReviewTitle')}">${t('postponeReview')}</button>` : ''}
+    ${due ? postponeButton() : ''}
     <button class="lco-secondary" data-action="removeReview" title="${t('removeReviewTitle')}">${t('removeReview')}</button>`;
 
-  // entry: the scheduled review of the open problem, or null.
+  // In the reply to a submission. entry: the scheduled review of the open problem, or null.
   const review = (entry, due) =>
     entry
       ? `<span>${due ? t('reviewDue') : t('nextReview', date(entry.due))}</span>${reviewButtons(due)}`
       : `<button class="lco-secondary" data-action="addReview" title="${t('addReviewTitle')}">${icon('todo')}${t('addReview')}</button>`;
+
+  // At the title: a checkbox, and below it the date of a scheduled review.
+  const reviewCheck = (entry) =>
+    `<input type="checkbox" data-action="toggleReview" title="${t(entry ? 'removeReviewTitle' : 'addReviewTitle')}" aria-label="${t('inTodo')}" ${entry ? 'checked' : ''}>`;
+  const reviewDate = (entry, due) => `
+    <span>${due ? t('reviewDue') : t('nextReview', date(entry.due))}</span>${due ? postponeButton() : ''}`;
 
   // month: '2026-12'. days: undefined while loading. status(day): 'completed' | 'solved' | 'missed' | 'open'
   const CALENDAR_ICONS = { completed: 'todo', solved: 'reply', missed: 'flag', open: 'mail' };
@@ -443,5 +451,5 @@ ${esc(code)}</pre>
       <div class="lco-filter-foot"><button class="lco-secondary" data-action="clearFilters">${t('filterClear')}</button></div>`;
   }
 
-  return { shell, duration, review, emptyTodo, calendar, folders, filterMenu, themeIcon, row, reading, pendingCard, resultCard, historyLoading, historyEmpty, historyOlder, historyError, pastSubmission, pastCode, pastError, errorCard, listsError, listError, empty, emptyList, errorState, loading };
+  return { shell, duration, review, reviewCheck, reviewDate, emptyTodo, calendar, folders, filterMenu, themeIcon, row, reading, pendingCard, resultCard, historyLoading, historyEmpty, historyOlder, historyError, pastSubmission, pastCode, pastError, errorCard, listsError, listError, empty, emptyList, errorState, loading };
 })();

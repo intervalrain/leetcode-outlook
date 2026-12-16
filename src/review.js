@@ -46,7 +46,8 @@ globalThis.LCOReview = (() => {
         .filter(([, entry]) => entry.due <= day())
         .sort(([, a], [, b]) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0))
         .map(([slug]) => slug),
-    add: (slug) => get(slug) || update(slug, { step: 0, due: day(INTERVALS[0]) }),
+    // entry: what get() returned before it was removed, to continue there.
+    add: (slug, entry = { step: 0, due: day(INTERVALS[0]) }) => get(slug) || update(slug, entry),
     remove: (slug) => update(slug, null),
     postpone: (slug) => isDue(slug) && update(slug, { ...get(slug), due: day(1) }),
     // An Accepted submission. Only counts when the review is due; the last one finishes the problem.
