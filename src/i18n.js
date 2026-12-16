@@ -162,6 +162,9 @@ globalThis.LCOI18n = (() => {
     listsFailed: '無法載入題單。',
     listFailed: '無法載入這份題單。',
 
+    topics: '題目分類',
+    topicsTitle: '顯示或隱藏這一題的分類（可能透露解法）',
+
     // Reviews in To Do
     todoTitle: '今天該複習的題目',
     todoEmpty: '今天沒有要複習的題目',
@@ -407,6 +410,9 @@ globalThis.LCOI18n = (() => {
     manageListsTitle: "Open LeetCode's own page in a new tab, to create, edit or delete lists",
     listsFailed: 'Your lists could not be loaded.',
     listFailed: 'This list could not be loaded.',
+
+    topics: 'Topics',
+    topicsTitle: 'Show or hide the topics of this problem (they may give away the solution)',
 
     // Reviews in To Do
     todoTitle: 'Problems to review today',

@@ -247,9 +247,6 @@ html.lco-dark .lco-rail-count { color: #0a0a0a; }
 .lco-meta { display: flex; align-items: center; gap: 4px; flex: none; color: var(--subtle); font-size: 12px; }
 .lco-meta .lco-icon { width: 13px; height: 13px; }
 .lco-preview { color: var(--subtle); font-size: 13px; }
-/* Chips that don't fit wrap onto a hidden second line, so none is shown cut in half. */
-.lco-row-tags { display: flex; flex-wrap: wrap; gap: 4px; max-height: 16px; margin-top: 4px; overflow: hidden; }
-.lco-row-tags .lco-tag { flex: none; padding: 0 6px; font-size: 11px; line-height: 16px; }
 .lco-flag { display: inline-flex; color: var(--bad); }
 .lco-row.is-flagged { background: color-mix(in srgb, var(--bad) 7%, var(--pane)); }
 .lco-row.is-flagged.is-selected { background: var(--selected); }
@@ -260,9 +257,11 @@ html.lco-dark .lco-rail-count { color: #0a0a0a; }
 .lco-read { min-height: 0; overflow: auto; }
 .lco-card { margin-bottom: 8px; padding: 16px 20px; background: var(--pane); border-radius: 8px; box-shadow: var(--shadow); }
 .lco-read-head { padding: 14px 20px; }
+.lco-read-title { display: flex; align-items: flex-start; gap: 8px; }
+.lco-read-title [data-action="toggleTopics"] { flex: none; margin-left: auto; }
 .lco-read-subject { margin: 0; color: var(--text); font-size: 20px; font-weight: 600; line-height: 1.3; }
 .lco-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.lco-tags:empty { display: none; }
+.lco-tags[hidden] { display: none; }
 .lco-tag { padding: 1px 8px; border-radius: 4px; background: var(--tint); color: var(--accent); font-size: 12px; }
 .lco-card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .lco-sender { font-weight: 600; }

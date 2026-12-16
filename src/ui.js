@@ -14,6 +14,7 @@ globalThis.LCOUi = (() => {
     draft: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
     sent: '<path d="M3 11 21 3l-6 18-3-8z"/><path d="m12 13 9-10"/>',
     folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
     list: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
     search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
     reply: '<path d="M10 7 4 12l6 5"/><path d="M4 12h10a6 6 0 0 1 6 6v1"/>',
@@ -161,8 +162,8 @@ globalThis.LCOUi = (() => {
       )
       .join('');
 
-  // opts: { selected, daily, tags: [display names], review: due date in To Do, position, total, current: the row that Tab reaches }
-  function row(p, { selected = false, daily = false, tags = [], review = null, position = 1, total = 1, current = false } = {}) {
+  // opts: { selected, daily, review: due date in To Do, position, total, current: the row that Tab reaches }
+  function row(p, { selected = false, daily = false, review = null, position = 1, total = 1, current = false } = {}) {
     const status = review ? t('reviewDueSince', date(review)) : t(STATUS_TEXT[p.status] ?? 'statusUnread');
     const label = [p.title, `#${p.id}`, p.difficulty, status, daily && t('daily'), p.paid && 'Premium'].filter(Boolean).join(', ');
     // An option may not contain buttons, so the rows of To Do are plain list items.
@@ -177,7 +178,6 @@ globalThis.LCOUi = (() => {
         <div class="lco-subject">${esc(p.title)}</div>
         <div class="lco-preview">${review ? status : t('preview', status, (p.acRate * 100).toFixed(1))}</div>
         ${review ? `<div class="lco-review">${reviewButtons(true)}</div>` : ''}
-        ${tags.length ? `<div class="lco-row-tags">${tags.map((tag) => `<span class="lco-tag">${esc(tag)}</span>`).join('')}</div>` : ''}
       </div>
     </li>`;
   }
@@ -272,9 +272,12 @@ ${esc(code)}</pre>
   // attempt: 'fresh' in a review, 'restorable' if there is also an earlier draft.
   const reading = (q, snippets, lang, attempt) => `
     <div class="lco-card lco-read-head">
-      <h1 class="lco-read-subject">${esc(q.title)}</h1>
+      <div class="lco-read-title">
+        <h1 class="lco-read-subject">${esc(q.title)}</h1>
+        ${q.topicTags?.length ? `<button class="lco-ghost" data-action="toggleTopics" title="${t('topicsTitle')}" aria-label="${t('topics')}" aria-expanded="false">${icon('more')}</button>` : ''}
+      </div>
       <div class="lco-review" data-review></div>
-      <div class="lco-tags">${(q.topicTags ?? []).map((tag) => `<span class="lco-tag">${esc(tag.name)}</span>`).join('')}</div>
+      <div class="lco-tags" id="lco-topics" hidden>${(q.topicTags ?? []).map((tag) => `<span class="lco-tag">${esc(tag.name)}</span>`).join('')}</div>
     </div>
     <div class="lco-card">
       <div class="lco-card-head">
