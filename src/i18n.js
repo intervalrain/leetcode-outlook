@@ -154,6 +154,14 @@ globalThis.LCOI18n = (() => {
     challenge_open: '尚未完成',
     calendarFailed: '無法載入每日挑戰。',
 
+    // LeetCode lists as folders
+    lists: '我的題單',
+    listTitle: (name) => `LeetCode 題單「${name}」裡的題目`,
+    manageLists: '在 LeetCode 管理',
+    manageListsTitle: '在新分頁打開 LeetCode 的題單頁面，可新增、編輯或刪除題單',
+    listsFailed: '無法載入題單。',
+    listFailed: '無法載入這份題單。',
+
     // Reviews in To Do
     todoTitle: '今天該複習的題目',
     todoEmpty: '今天沒有要複習的題目',
@@ -391,6 +399,14 @@ globalThis.LCOI18n = (() => {
     challenge_missed: 'Missed',
     challenge_open: 'Not done yet',
     calendarFailed: 'The daily challenges could not be loaded.',
+
+    // LeetCode lists as folders
+    lists: 'My Lists',
+    listTitle: (name) => `Problems in your LeetCode list "${name}"`,
+    manageLists: 'Manage on LeetCode',
+    manageListsTitle: "Open LeetCode's own page in a new tab, to create, edit or delete lists",
+    listsFailed: 'Your lists could not be loaded.',
+    listFailed: 'This list could not be loaded.',
 
     // Reviews in To Do
     todoTitle: 'Problems to review today',

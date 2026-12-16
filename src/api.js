@@ -123,6 +123,36 @@ globalThis.LCOApi = (() => {
     };
   }
 
+  const LISTS_QUERY = `query lcoLists {
+    created: myCreatedFavoriteList { favorites { name slug } }
+    saved: myCollectedFavoriteList { favorites { name slug } }
+  }`;
+
+  // The lists the user created, then the ones saved from others: [{ slug, name }]. Empty when signed out.
+  async function getLists() {
+    const { data, errors } = await request('/graphql/', { query: LISTS_QUERY });
+    if (errors?.length) throw new Error(errors[0].message);
+    const lists = [...(data.created?.favorites ?? []), ...(data.saved?.favorites ?? [])];
+    return [...new Map(lists.map(({ slug, name }) => [slug, { slug, name }])).values()];
+  }
+
+  const LIST_QUERY = `query lcoList($slug: String!, $skip: Int, $limit: Int) {
+    list: favoriteQuestionList(favoriteSlug: $slug, skip: $skip, limit: $limit) { questions { titleSlug } hasMore }
+  }`;
+
+  // The slugs of all problems in a list. LeetCode sends the whole list at once today, whatever the limit;
+  // hasMore is followed in case that changes.
+  async function getListProblems(slug) {
+    const slugs = new Set();
+    for (;;) {
+      const { data, errors } = await request('/graphql/', { query: LIST_QUERY, variables: { slug, skip: slugs.size, limit: 100 } });
+      if (errors?.length) throw new Error(errors[0].message);
+      const before = slugs.size;
+      for (const q of data.list.questions) slugs.add(q.titleSlug);
+      if (!data.list.hasMore || slugs.size === before) return [...slugs];
+    }
+  }
+
   const HISTORY_PAGE = 20;
   const HISTORY_QUERY = `query lcoHistory($slug: String!, $offset: Int!, $limit: Int!, $lastKey: String) {
     userStatus { isSignedIn }
@@ -176,5 +206,5 @@ globalThis.LCOApi = (() => {
     throw new Error(t('errorTimeout'));
   }
 
-  return { listProblems, listTags, getDaily, getMonth, getQuestion, listSubmissions, getSubmissionCode, judge };
+  return { listProblems, listTags, getDaily, getMonth, getLists, getListProblems, getQuestion, listSubmissions, getSubmissionCode, judge };
 })();

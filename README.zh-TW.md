@@ -28,6 +28,7 @@
 | 已 AC / 嘗試過 | 寄件備份 / 草稿 |
 | Easy / Medium / Hard | 「分類」資料夾 |
 | Topic tags 分群 | 「標籤」資料夾：依題數排序，預設列前 12 個，「更多」展開全部；列表每封信也會標出前 3 個標籤 |
+| 你的題單 | 「我的題單」底下的資料夾，包含你建立和收藏的題單，並顯示未解題數。這裡只能讀取：「在 LeetCode 管理」會打開 LeetCode 自己的頁面，改完重新整理就會更新 |
 | Daily Challenge | 「每日挑戰」資料夾 + 工具列按鈕，該題在列表中以紅旗標幟 |
 | 歷來的每日挑戰 | 左側的「行事曆」：每月一頁，用圖示和文字標出已完成、錯過、非當天解出和今天的挑戰；點一題就會在郵件中打開 |
 | 題目敘述 | 信件內文，Topic tags = 類別標籤 |
@@ -92,7 +93,7 @@ editor/editor.js CodeMirror 6 設定（VS Code 配色、快捷鍵、語言對照
 src/settings.js  設定預設值與讀寫（content script 與 popup 共用，唯一一份）
 src/i18n.js      所有介面文字，中英文各一份；新增文字時兩種語言都要加
 src/boot.js      document_start 同步執行：讀 localStorage 快取，在 <html> 加 class，避免原頁面閃現
-src/api.js       LeetCode 自家端點：/api/problems/all/、/graphql/（題目、標籤、每日挑戰、每月挑戰、歷次提交）、interpret_solution、submit、check 輪詢
+src/api.js       LeetCode 自家端點：/api/problems/all/、/graphql/（題目、標籤、每日挑戰、每月挑戰、題單、歷次提交）、interpret_solution、submit、check 輪詢
 src/ui.js        純函式渲染（資料 → HTML 字串），題目內容會先 sanitize
 src/timer.js     每題碼錶（localStorage），不碰 DOM
 src/review.js    複習排程（localStorage），不碰 DOM

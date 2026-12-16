@@ -14,6 +14,7 @@ globalThis.LCOUi = (() => {
     draft: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
     sent: '<path d="M3 11 21 3l-6 18-3-8z"/><path d="m12 13 9-10"/>',
     folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    list: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
     search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
     reply: '<path d="M10 7 4 12l6 5"/><path d="M4 12h10a6 6 0 0 1 6 6v1"/>',
     play: '<path d="M7 5v14l12-7z"/>',
@@ -154,7 +155,9 @@ globalThis.LCOUi = (() => {
         </button>`,
         )
         .join('')}
-      ${group.more && !group.collapsed ? `<button class="lco-folder lco-folder-more" data-action="${group.more.action}" title="${t('moreTagsTitle')}">${esc(group.more.label)}</button>` : ''}`,
+      ${group.more && !group.collapsed ? `<button class="lco-folder lco-folder-more" data-action="${group.more.action}" title="${t('moreTagsTitle')}">${esc(group.more.label)}</button>` : ''}
+      ${group.error && !group.collapsed ? `<div class="lco-folder-error">${group.error}</div>` : ''}
+      ${group.link && !group.collapsed ? `<a class="lco-folder-link" href="${group.link.href}" target="_blank" rel="noopener" title="${esc(group.link.title)}">${esc(group.link.label)}</a>` : ''}`,
       )
       .join('');
 
@@ -241,6 +244,8 @@ globalThis.LCOUi = (() => {
   const retry = (action, summary, message) => `
     <p class="lco-history-note is-bad" role="alert">${esc(summary)} ${esc(message)}</p>
     <button class="lco-secondary" data-action="${action}" title="${t('retryTitle')}">${icon('reset')}${t('retry')}</button>`;
+  const listsError = (message) => retry('loadLists', t('listsFailed'), message);
+  const listError = (message) => `<div class="lco-list-error">${retry('loadList', t('listFailed'), message)}</div>`;
   const historyError = (message) => retry('loadHistory', t('historyFailed'), message);
 
   function pastSubmission(s) {
@@ -435,5 +440,5 @@ ${esc(code)}</pre>
       <div class="lco-filter-foot"><button class="lco-secondary" data-action="clearFilters">${t('filterClear')}</button></div>`;
   }
 
-  return { shell, duration, review, emptyTodo, calendar, folders, filterMenu, themeIcon, row, reading, pendingCard, resultCard, historyLoading, historyEmpty, historyOlder, historyError, pastSubmission, pastCode, pastError, errorCard, empty, emptyList, errorState, loading };
+  return { shell, duration, review, emptyTodo, calendar, folders, filterMenu, themeIcon, row, reading, pendingCard, resultCard, historyLoading, historyEmpty, historyOlder, historyError, pastSubmission, pastCode, pastError, errorCard, listsError, listError, empty, emptyList, errorState, loading };
 })();
