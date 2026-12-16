@@ -124,6 +124,7 @@ function create(
   { doc = '', lang, dark = false, autoComplete = true, vim: vimOn = false, phrases = {}, onChange, onSubmit, onRun, onQuit } = {},
 ) {
   const language = new Compartment();
+  const undoing = new Compartment();
   const completing = new Compartment();
   const vimming = new Compartment();
   const run = (fn) => () => (fn?.(), true);
@@ -146,7 +147,7 @@ function create(
         highlightActiveLineGutter(),
         foldGutter({ openText: '⌄', closedText: '›' }),
         highlightSpecialChars(),
-        history(),
+        undoing.of(history()),
         drawSelection(),
         dropCursor(),
         EditorState.allowMultipleSelections.of(true),
@@ -185,9 +186,18 @@ function create(
 
   return {
     getValue: () => view.state.doc.toString(),
+    // Replaces the code as an edit: undo brings the previous code back.
     setValue: (text) =>
       view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text }, annotations: External.of(true) }),
-    setLanguage: (slug) => view.dispatch({ effects: language.reconfigure(languageFor(slug)) }),
+    // Shows another draft. Undo must not bring the previous one back, so the history starts anew.
+    open(slug, text) {
+      view.dispatch({
+        changes: { from: 0, to: view.state.doc.length, insert: text },
+        effects: [language.reconfigure(languageFor(slug)), undoing.reconfigure([])],
+        annotations: External.of(true),
+      });
+      view.dispatch({ effects: undoing.reconfigure(history()) });
+    },
     setAutoComplete: (on) => view.dispatch({ effects: completing.reconfigure(completion(on)) }),
     setVim: (on) => view.dispatch({ effects: vimming.reconfigure(vimMode(on)) }),
     focus: () => view.focus(),

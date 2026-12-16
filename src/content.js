@@ -512,8 +512,7 @@
   function switchLanguage(lang) {
     state.preferredLang = state.lang = lang;
     localStorage.setItem('lco:lang', lang);
-    state.editor?.setLanguage(lang);
-    state.editor?.setValue(loadCode());
+    state.editor?.open(lang, loadCode());
   }
 
   // A language with an earlier draft: the current one if possible.
@@ -801,8 +800,12 @@
       const draft = localStorage.getItem(draftKey(lang));
       if (draft != null && draft !== code && !confirm(t('confirmUseCode', snippet(lang).lang))) return;
       localStorage.setItem(draftKey(lang), code);
-      $('#lco-lang').value = lang;
-      switchLanguage(lang);
+      if (lang === state.lang) {
+        state.editor?.setValue(code); // the same draft, so undo can bring back what it replaces
+      } else {
+        $('#lco-lang').value = lang;
+        switchLanguage(lang);
+      }
       actions.reply();
     },
     toggleTags() {
