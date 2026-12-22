@@ -139,3 +139,28 @@ test('all problems of a list, whether LeetCode sends them at once or in pages', 
   const stuck = fakeLeetCode(page(0, 3, true), page(0, 3, true)); // the same page again: stop
   assert.equal((await stuck.api.getListProblems('x')).length, 3);
 });
+
+test('the study plans in progress, over several pages', async () => {
+  const page = (hasMore, ...slugs) => reply({ data: { progress: { hasMore, planUserProgresses: slugs.map((slug) => ({ plan: { slug, name: slug.toUpperCase() } })) } } });
+  const { api, requests } = fakeLeetCode(
+    page(true, 'a', 'b'),
+    page(false, 'c'),
+    reply({ data: { progress: null } }), // signed out
+    reply({ errors: [{ message: 'Down' }], data: null }),
+  );
+  assert.deepEqual(Array.from(await api.getPlans(), (p) => `${p.slug} ${p.name}`), ['a A', 'b B', 'c C']);
+  assert.deepEqual(requests.map((r) => r.body.variables.offset), [0, 2]);
+  assert.equal((await api.getPlans()).length, 0);
+  await assert.rejects(api.getPlans(), /Down/);
+});
+
+test('the problems of a study plan in its order, or that it needs Premium', async () => {
+  const plan = (premiumOnly, ...groups) => reply({ data: { plan: { premiumOnly, planSubGroups: groups.map((slugs) => ({ questions: slugs.map((titleSlug) => ({ titleSlug })) })) } } });
+  const { api } = fakeLeetCode(plan(false, ['c', 'a'], ['b', 'a']), plan(true), plan(true, ['a']), reply({ data: { plan: null } }));
+  const free = await api.getPlanProblems('x');
+  assert.deepEqual([...free.slugs], ['c', 'a', 'b']);
+  assert.equal(free.locked, false);
+  assert.equal((await api.getPlanProblems('x')).locked, true);
+  assert.equal((await api.getPlanProblems('x')).locked, false, 'a subscriber gets the problems');
+  await assert.rejects(api.getPlanProblems('x'));
+});

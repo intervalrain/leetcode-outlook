@@ -245,7 +245,8 @@ globalThis.LCOUi = (() => {
     <p class="lco-history-note is-bad" role="alert">${esc(summary)} ${esc(message)}</p>
     <button class="lco-secondary" data-action="${action}" title="${t('retryTitle')}">${icon('reset')}${t('retry')}</button>`;
   const listsError = (message) => retry('loadLists', t('listsFailed'), message);
-  const listError = (message) => `<div class="lco-list-error">${retry('loadList', t('listFailed'), message)}</div>`;
+  const plansError = (message) => retry('loadPlans', t('plansFailed'), message);
+  const listError = (summary, message) => `<div class="lco-list-error">${retry('loadList', summary, message)}</div>`;
   const historyError = (message) => retry('loadHistory', t('historyFailed'), message);
 
   function pastSubmission(s) {
@@ -360,6 +361,7 @@ ${esc(code)}</pre>
   const empty = () => state('mail', t('selectItem'), t('nothingSelected'));
   const emptyTodo = () => state('todo', t('todoEmpty'), t('todoEmptyNote'));
   const emptyList = () => state('inbox', t('nothingHere'), t('noMatches'));
+  const lockedPlan = () => state('lock', t('planLocked'), t('planLockedNote'));
   const errorState = (message) => state('mail', t('cannotLoad'), message);
   const loading = () => '<div class="lco-empty"><span class="lco-spinner"></span></div>';
 
@@ -420,7 +422,7 @@ ${esc(code)}</pre>
   const themeIcon = (dark) => icon(dark ? 'sun' : 'moon');
 
   // tags: [[slug, name]] most common first; empty while they are still loading.
-  function filterMenu(f, tags = []) {
+  function filterMenu(f, tags = [], inPlan = false) {
     const radio = (name, value, label) =>
       `<label class="lco-opt"><input type="radio" name="lco-${name}" data-filter="${name}" value="${value}" ${f[name] === value ? 'checked' : ''}>${label}</label>`;
     const check = (name, value, label, checked) =>
@@ -444,12 +446,12 @@ ${esc(code)}</pre>
       <div class="lco-filter-section">${t('filterOther')}</div>
       ${check('hidePaid', '1', t('filterHidePaid'), f.hidePaid)}
       <div class="lco-filter-section">${t('filterSort')}</div>
-      ${radio('sort', 'id', t('sortId'))}${radio('sort', 'id-desc', t('sortIdDesc'))}
+      ${radio('sort', 'id', inPlan ? t('sortPlan') : t('sortId'))}${radio('sort', 'id-desc', t('sortIdDesc'))}
       ${radio('sort', 'difficulty-asc', t('sortDifficultyAsc'))}${radio('sort', 'difficulty-desc', t('sortDifficultyDesc'))}
       ${radio('sort', 'rate-desc', t('sortRateDesc'))}${radio('sort', 'rate-asc', t('sortRateAsc'))}
       ${radio('sort', 'title', t('sortTitle'))}
       <div class="lco-filter-foot"><button class="lco-secondary" data-action="clearFilters">${t('filterClear')}</button></div>`;
   }
 
-  return { shell, duration, review, reviewCheck, reviewDate, emptyTodo, calendar, folders, filterMenu, themeIcon, row, reading, pendingCard, resultCard, historyLoading, historyEmpty, historyOlder, historyError, pastSubmission, pastCode, pastError, errorCard, listsError, listError, empty, emptyList, errorState, loading };
+  return { shell, duration, review, reviewCheck, reviewDate, emptyTodo, calendar, folders, filterMenu, themeIcon, row, reading, pendingCard, resultCard, historyLoading, historyEmpty, historyOlder, historyError, pastSubmission, pastCode, pastError, errorCard, listsError, plansError, listError, lockedPlan, empty, emptyList, errorState, loading };
 })();

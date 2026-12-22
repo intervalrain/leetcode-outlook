@@ -107,6 +107,7 @@ globalThis.LCOI18n = (() => {
     filterHidePaid: '隱藏受保護郵件（Premium）',
     filterSort: '排序',
     sortId: '編號：小 → 大',
+    sortPlan: '計畫順序',
     sortIdDesc: '編號：大 → 小',
     sortDifficultyAsc: '難度：Easy → Hard',
     sortDifficultyDesc: '難度：Hard → Easy',
@@ -161,6 +162,16 @@ globalThis.LCOI18n = (() => {
     manageListsTitle: '在新分頁打開 LeetCode 的題單頁面，可新增、編輯或刪除題單',
     listsFailed: '無法載入題單。',
     listFailed: '無法載入這份題單。',
+
+    // LeetCode study plans as folders
+    plans: '學習計畫',
+    planTitle: (name) => `LeetCode 學習計畫「${name}」裡的題目`,
+    managePlans: '在 LeetCode 瀏覽',
+    managePlansTitle: '在新分頁打開 LeetCode 的學習計畫頁面，可加入或退出計畫',
+    plansFailed: '無法載入學習計畫。',
+    planFailed: '無法載入這個學習計畫。',
+    planLocked: '需要 LeetCode Premium',
+    planLockedNote: '這個學習計畫的題目只開放給 Premium 會員',
 
     topics: '題目分類',
     topicsTitle: '顯示或隱藏這一題的分類（可能透露解法）',
@@ -358,6 +369,7 @@ globalThis.LCOI18n = (() => {
     filterHidePaid: 'Hide protected mail (Premium)',
     filterSort: 'Sort by',
     sortId: 'Number: low → high',
+    sortPlan: 'Plan order',
     sortIdDesc: 'Number: high → low',
     sortDifficultyAsc: 'Difficulty: Easy → Hard',
     sortDifficultyDesc: 'Difficulty: Hard → Easy',
@@ -411,6 +423,16 @@ globalThis.LCOI18n = (() => {
     manageListsTitle: "Open LeetCode's own page in a new tab, to create, edit or delete lists",
     listsFailed: 'Your lists could not be loaded.',
     listFailed: 'This list could not be loaded.',
+
+    // LeetCode study plans as folders
+    plans: 'Study Plans',
+    planTitle: (name) => `Problems in the LeetCode study plan "${name}"`,
+    managePlans: 'Browse on LeetCode',
+    managePlansTitle: "Open LeetCode's own page in a new tab, to join or leave study plans",
+    plansFailed: 'Your study plans could not be loaded.',
+    planFailed: 'This study plan could not be loaded.',
+    planLocked: 'LeetCode Premium required',
+    planLockedNote: 'The problems of this study plan are for Premium members only',
 
     topics: 'Topics',
     topicsTitle: 'Show or hide the topics of this problem (they may give away the solution)',

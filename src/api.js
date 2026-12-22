@@ -153,6 +153,37 @@ globalThis.LCOApi = (() => {
     }
   }
 
+  const PLANS_QUERY = `query lcoPlans($offset: Int!, $limit: Int!) {
+    progress: studyPlanV2UserProgresses(progressType: ON_GOING, offset: $offset, limit: $limit) {
+      hasMore planUserProgresses { plan { slug name } }
+    }
+  }`;
+
+  // The study plans the user has in progress: [{ slug, name }]. Empty when signed out.
+  async function getPlans() {
+    const plans = [];
+    for (;;) {
+      const { data, errors } = await request('/graphql/', { query: PLANS_QUERY, variables: { offset: plans.length, limit: 20 } });
+      if (errors?.length) throw new Error(errors[0].message);
+      const page = data.progress?.planUserProgresses ?? [];
+      plans.push(...page.map(({ plan }) => ({ slug: plan.slug, name: plan.name })));
+      if (!data.progress?.hasMore || !page.length) return plans;
+    }
+  }
+
+  const PLAN_QUERY = `query lcoPlan($slug: String!) {
+    plan: studyPlanV2Detail(planSlug: $slug) { premiumOnly planSubGroups { questions { titleSlug } } }
+  }`;
+
+  // { slugs: all problems in the order of the plan, locked: they need Premium }. LeetCode sends no problems then.
+  async function getPlanProblems(slug) {
+    const { data, errors } = await request('/graphql/', { query: PLAN_QUERY, variables: { slug } });
+    if (errors?.length) throw new Error(errors[0].message);
+    if (!data?.plan) throw new Error(t('errorNotFound'));
+    const slugs = [...new Set(data.plan.planSubGroups.flatMap((group) => group.questions.map((q) => q.titleSlug)))];
+    return { slugs, locked: data.plan.premiumOnly && !slugs.length };
+  }
+
   const HISTORY_PAGE = 20;
   const HISTORY_QUERY = `query lcoHistory($slug: String!, $offset: Int!, $limit: Int!, $lastKey: String) {
     userStatus { isSignedIn }
@@ -206,5 +237,5 @@ globalThis.LCOApi = (() => {
     throw new Error(t('errorTimeout'));
   }
 
-  return { listProblems, listTags, getDaily, getMonth, getLists, getListProblems, getQuestion, listSubmissions, getSubmissionCode, judge };
+  return { listProblems, listTags, getDaily, getMonth, getLists, getListProblems, getPlans, getPlanProblems, getQuestion, listSubmissions, getSubmissionCode, judge };
 })();
