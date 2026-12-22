@@ -24,9 +24,9 @@ async function open({ contents = { top: [70, 1, 60], sql: [80, 60] }, api = {}, 
     rows: () => [...window.document.querySelectorAll('.lco-row')].map((row) => row.dataset.slug),
     names: () => [...window.document.querySelectorAll('[data-folder^="plan:"] .lco-folder-name')].map((f) => f.textContent),
     count: (slug) => $(`${folder(slug)} .lco-count`).textContent,
-    async sort(value) {
+    async choose(name, value) {
       await page.click('#lco-filter-btn');
-      const input = $(`[data-filter="sort"][value="${value}"]`);
+      const input = $(`[data-filter="${name}"][value="${value}"]`);
       const label = input.closest('label').textContent.trim();
       input.checked = true;
       input.dispatchEvent(new window.Event('change', { bubbles: true }));
@@ -37,27 +37,31 @@ async function open({ contents = { top: [70, 1, 60], sql: [80, 60] }, api = {}, 
 }
 
 test('each plan in progress is a folder below the lists, with its problems in the order of the plan', async () => {
-  const { $, window, click, rows, names } = await open({ api: { getLists: async () => [{ slug: 'top', name: 'Mine' }], getListProblems: async () => ['p5'] } });
+  const { $, window, click, rows, names } = await open({ api: { getLists: async () => [{ slug: 'top', name: 'Mine' }], getListProblems: async () => ['p9', 'p5'] } });
   const groups = [...window.document.querySelectorAll('[data-group]')].map((g) => g.dataset.group);
   assert.deepEqual(groups.slice(0, 3), ['folders', 'lists', 'plans']);
   assert.equal($(GROUP).textContent, 'Study Plans');
   assert.deepEqual(names(), ['<top>', '<sql>']);
   await click(folder('top'));
   assert.equal($('#lco-folder-title').textContent, '<top>');
+  assert.match($(folder('top')).title, /study plan "<top>"/);
   assert.deepEqual(rows(), slugs(70, 1, 60));
   await click(folder('sql'));
   assert.deepEqual(rows(), slugs(80, 60));
   await click('[data-folder="list:top"]'); // a list with the same slug is another folder
-  assert.deepEqual(rows(), ['p5']);
+  assert.deepEqual(rows(), slugs(5, 9), 'by number');
 });
 
 test('other sort orders, filters and search work, and the order of the plan comes back', async () => {
-  const { click, rows, sort, type } = await open();
+  const { click, rows, choose, type } = await open();
   await click(folder('top'));
-  assert.match(await sort('difficulty-asc'), /Easy/);
+  assert.match(await choose('sort', 'difficulty-asc'), /Easy/);
   assert.deepEqual(rows(), slugs(60, 70, 1));
-  assert.equal(await sort('id'), 'Plan order');
+  assert.equal(await choose('sort', 'id'), 'Plan order');
   assert.deepEqual(rows(), slugs(70, 1, 60));
+  await choose('status', 'unread');
+  assert.deepEqual(rows(), slugs(70, 60));
+  await choose('status', 'all');
   type('#lco-search', 'Problem 1');
   await new Promise((resolve) => setTimeout(resolve, 200));
   assert.deepEqual(rows(), ['p1']);
@@ -65,7 +69,7 @@ test('other sort orders, filters and search work, and the order of the plan come
   await new Promise((resolve) => setTimeout(resolve, 200));
   await click('[data-folder="sent"]');
   assert.equal(rows()[0], 'p1', 'other folders stay sorted by number');
-  assert.match(await sort('id'), /^Number/);
+  assert.match(await choose('sort', 'id'), /^Number/);
 });
 
 test('the number of unsolved problems appears when the plan has loaded, and follows a submission', async () => {
@@ -85,6 +89,7 @@ test('without a plan in progress the group has only the link to LeetCode', async
   const { $, names } = await open({ contents: {} });
   assert.ok($(GROUP));
   assert.deepEqual(names(), []);
+  assert.equal($(LINK).textContent, 'Browse on LeetCode');
   assert.equal($(LINK).target, '_blank');
   assert.ok($(LINK).title.length > $(LINK).textContent.length);
 });
@@ -103,6 +108,7 @@ test('a plan that needs Premium says so', async () => {
   const { $, click } = await open({ api: { getPlanProblems: async () => ({ slugs: [], locked: true }) } });
   await click(folder('top'));
   assert.match($('#lco-rows').textContent, /Premium/);
+  assert.equal($('#lco-list-count').textContent, '', 'not "0 items"');
   await click('[data-folder="daily"]');
   assert.doesNotMatch($('#lco-rows').textContent, /Premium/);
 });

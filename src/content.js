@@ -272,8 +272,8 @@
     els.rows.setAttribute('role', todo || !state.visible.length ? 'list' : 'listbox');
     els.rows.setAttribute('aria-label', folder.name);
     els.count.textContent =
-      list && !list.problems
-        ? '' // not known yet
+      list && (!list.problems || list.locked)
+        ? '' // not known (yet)
         : t('count', state.visible.length) + (active ? t('filtered') : '') + (!todo && filters.tags.length && !state.tags ? t('tagsLoading') : '');
     els.filterBadge.textContent = active || '';
     els.filterBtn.classList.toggle('is-active', active > 0);

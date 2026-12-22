@@ -161,13 +161,13 @@ globalThis.LCOApi = (() => {
 
   // The study plans the user has in progress: [{ slug, name }]. Empty when signed out.
   async function getPlans() {
-    const plans = [];
+    const plans = new Map();
     for (;;) {
-      const { data, errors } = await request('/graphql/', { query: PLANS_QUERY, variables: { offset: plans.length, limit: 20 } });
+      const { data, errors } = await request('/graphql/', { query: PLANS_QUERY, variables: { offset: plans.size, limit: 20 } });
       if (errors?.length) throw new Error(errors[0].message);
-      const page = data.progress?.planUserProgresses ?? [];
-      plans.push(...page.map(({ plan }) => ({ slug: plan.slug, name: plan.name })));
-      if (!data.progress?.hasMore || !page.length) return plans;
+      const before = plans.size;
+      for (const { plan } of data.progress?.planUserProgresses ?? []) plans.set(plan.slug, { slug: plan.slug, name: plan.name });
+      if (!data.progress?.hasMore || plans.size === before) return [...plans.values()];
     }
   }
 

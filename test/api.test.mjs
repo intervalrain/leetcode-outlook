@@ -150,8 +150,11 @@ test('the study plans in progress, over several pages', async () => {
   );
   assert.deepEqual(Array.from(await api.getPlans(), (p) => `${p.slug} ${p.name}`), ['a A', 'b B', 'c C']);
   assert.deepEqual(requests.map((r) => r.body.variables.offset), [0, 2]);
+  assert.match(requests[0].body.query, /progressType: ON_GOING\b/, 'not the finished ones');
   assert.equal((await api.getPlans()).length, 0);
   await assert.rejects(api.getPlans(), /Down/);
+  const stuck = fakeLeetCode(page(true, 'a'), page(true, 'a')); // the same page again: stop
+  assert.equal((await stuck.api.getPlans()).length, 1);
 });
 
 test('the problems of a study plan in its order, or that it needs Premium', async () => {
