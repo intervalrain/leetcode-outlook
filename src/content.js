@@ -87,17 +87,18 @@
     icon: 'tag',
     test: (p) => p.tags.includes(slug),
   });
+  // A LeetCode list or study plan
   const listFolder = (list) => ({
-    key: `list:${list.slug}`,
+    key: list.key,
     name: list.name,
-    title: t('listTitle', list.name),
-    icon: 'list',
+    title: t(list.kind === 'plan' ? 'planTitle' : 'listTitle', list.name),
+    icon: list.kind === 'plan' ? 'todo' : 'list',
     test: (p) => Boolean(list.problems?.has(p.slug)),
     badge: (p) => Boolean(list.problems?.has(p.slug)) && isUnread(p),
   });
-  const openList = () => state.lists.find((list) => state.folder === `list:${list.slug}`);
+  const openList = () => [...state.lists, ...state.plans].find((list) => list.key === state.folder);
   const findFolder = (key) =>
-    key.startsWith('tag:') ? tagFolder(key.slice(4)) : key.startsWith('list:') ? listFolder(openList()) : FOLDER_GROUPS.flatMap((g) => g.items).find((f) => f.key === key);
+    key.startsWith('tag:') ? tagFolder(key.slice(4)) : /^(list|plan):/.test(key) ? listFolder(openList()) : FOLDER_GROUPS.flatMap((g) => g.items).find((f) => f.key === key);
 
   // ---------- Filters (stack on top of the current folder) ----------
   const DEFAULT_FILTERS = Object.freeze({ status: 'all', difficulty: [], tags: [], hidePaid: false, sort: 'id' });
@@ -111,7 +112,7 @@
   };
   // Ties fall back to id order, so the list never shuffles between renders.
   const SORTS = {
-    id: null, // API order is already by id
+    id: null, // API order is already by id. In a study plan: the order of the plan
     'id-desc': (a, b) => byId(b, a),
     'rate-desc': (a, b) => b.acRate - a.acRate || byId(a, b),
     'rate-asc': (a, b) => a.acRate - b.acRate || byId(a, b),
@@ -162,8 +163,11 @@
     busy: false,
     filters: loadFilters(),
     tags: null, // { bySlug, names } once loaded
-    lists: [], // LeetCode lists: { slug, name, problems: Set once loaded, loading, error }
+    // { key, kind: 'list' | 'plan', slug, name, problems: Map of slug to position once loaded, locked, loading, error }
+    lists: [], // LeetCode lists
     listsError: null,
+    plans: [], // LeetCode study plans in progress
+    plansError: null,
     tagCounts: [], // [[tagSlug, count]], most common first
     collapsed: loadCollapsed(), // folder group keys
     showAllTags: localStorage.getItem('lco:allTags') === '1',
@@ -199,11 +203,19 @@
   function renderFolders() {
     const count = (f) => (state.problems.length ? state.problems.filter(f.badge ?? f.test).length : '');
     const groups = FOLDER_GROUPS.map((g) => ({ ...g, items: g.items.map((f) => ({ ...f, count: count(f) })) }));
+    const listItems = (lists) => lists.map(listFolder).map((f) => ({ ...f, count: count(f) }));
+    groups.splice(1, 0, {
+      key: 'plans',
+      title: t('plans'),
+      items: listItems(state.plans),
+      error: state.plansError && ui.plansError(state.plansError),
+      link: { href: 'https://leetcode.com/studyplan/', label: t('managePlans'), title: t('managePlansTitle') },
+    });
     if (state.lists.length || state.listsError) {
       groups.splice(1, 0, {
         key: 'lists',
         title: t('lists'),
-        items: state.lists.map(listFolder).map((f) => ({ ...f, count: count(f) })),
+        items: listItems(state.lists),
         error: state.listsError && ui.listsError(state.listsError),
         link: { href: 'https://leetcode.com/problem-list/', label: t('manageLists'), title: t('manageListsTitle') },
       });
@@ -243,12 +255,14 @@
     els.filterBtn.parentElement.hidden = todo;
     if (!state.problems.length) return; // still loading, or failed: keep that message
     const filters = state.filters;
+    const list = !todo && openList();
     if (todo) {
       state.visible = reviews.due().map(problemOf).filter(Boolean).filter(matchesQuery);
     } else {
       state.visible = state.problems.filter((p) => folder.test(p) && matchesFilters(p, filters) && matchesQuery(p));
       const sort = SORTS[filters.sort];
       if (sort) state.visible.sort(sort);
+      else if (list?.kind === 'plan') state.visible.sort((a, b) => list.problems.get(a.slug) - list.problems.get(b.slug));
     }
 
     const focused = focusedRow()?.dataset.slug;
@@ -257,17 +271,17 @@
     state.current = 0;
     els.rows.setAttribute('role', todo || !state.visible.length ? 'list' : 'listbox');
     els.rows.setAttribute('aria-label', folder.name);
-    const list = !todo && openList();
     els.count.textContent =
-      list && !list.problems
-        ? '' // not known yet
+      list && (!list.problems || list.locked)
+        ? '' // not known (yet)
         : t('count', state.visible.length) + (active ? t('filtered') : '') + (!todo && filters.tags.length && !state.tags ? t('tagsLoading') : '');
     els.filterBadge.textContent = active || '';
     els.filterBtn.classList.toggle('is-active', active > 0);
     els.rows.scrollTop = 0;
     const emptyState = () => {
-      if (list?.error) return ui.listError(list.error);
+      if (list?.error) return ui.listError(t(list.kind === 'plan' ? 'planFailed' : 'listFailed'), list.error);
       if (list && !list.problems) return ui.loading();
+      if (list?.locked) return ui.lockedPlan();
       return todo && !state.query.trim() ? ui.emptyTodo() : ui.emptyList();
     };
     els.rows.innerHTML = state.visible.length ? '' : `<li class="lco-list-state">${emptyState()}</li>`;
@@ -289,19 +303,22 @@
     markSelected();
   }
 
-  // ---------- LeetCode lists (read-only, loaded anew on every visit) ----------
+  // ---------- LeetCode lists and study plans (read-only, loaded anew on every visit) ----------
   const LIST_CONCURRENCY = 3;
 
-  async function loadLists() {
-    state.listsError = null;
+  const loadLists = () => loadAll('list', 'lists', api.getLists);
+  const loadPlans = () => loadAll('plan', 'plans', api.getPlans);
+
+  async function loadAll(kind, name, get) {
+    state[`${name}Error`] = null;
     renderFolders();
     try {
-      state.lists = await api.getLists();
+      state[name] = (await get()).map((list) => ({ ...list, kind, key: `${kind}:${list.slug}` }));
     } catch (err) {
-      state.listsError = err.message;
+      state[`${name}Error`] = err.message;
     }
     renderFolders();
-    const waiting = [...state.lists];
+    const waiting = [...state[name]];
     const worker = async () => {
       while (waiting.length) await loadList(waiting.shift());
     };
@@ -313,7 +330,8 @@
     Object.assign(list, { loading: true, error: null });
     if (list === openList()) renderList();
     try {
-      list.problems = new Set(await api.getListProblems(list.slug));
+      const { slugs, locked } = list.kind === 'plan' ? await api.getPlanProblems(list.slug) : { slugs: await api.getListProblems(list.slug), locked: false };
+      Object.assign(list, { problems: new Map(slugs.map((slug, i) => [slug, i])), locked });
     } catch (err) {
       list.error = err.message;
     }
@@ -720,7 +738,7 @@
 
   function renderFilterMenu() {
     const scroll = els.filterMenu.querySelector('.lco-chips')?.scrollTop ?? 0;
-    els.filterMenu.innerHTML = ui.filterMenu(state.filters, state.tagCounts.map(([slug]) => [slug, state.tags.names[slug]]));
+    els.filterMenu.innerHTML = ui.filterMenu(state.filters, state.tagCounts.map(([slug]) => [slug, state.tags.names[slug]]), openList()?.kind === 'plan');
     const chips = els.filterMenu.querySelector('.lco-chips');
     if (chips) chips.scrollTop = scroll;
   }
@@ -767,6 +785,7 @@
       toggleRow(button, els.read.querySelector(`[data-hint-body="${button.dataset.hint}"]`));
     },
     loadLists,
+    loadPlans,
     loadList: () => loadList(openList()),
     loadMonth: () => loadMonth(state.calendar.month),
     // Checking the box again right away continues the schedule: a slip must not cost the progress.
@@ -989,8 +1008,9 @@
   renderReviews();
   document.addEventListener('visibilitychange', () => document.hidden || renderReviews());
 
-  // Lists, tags and the daily challenge are extras: the inbox works without them.
+  // Lists, study plans, tags and the daily challenge are extras: the inbox works without them.
   loadLists();
+  loadPlans();
   const tagsReady = loadTags().catch((err) => console.warn('[LeetCode Outlook] tags:', err));
   const dailyReady = api.getDaily().then(
     (daily) => (state.daily = daily),

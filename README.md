@@ -29,6 +29,7 @@ Dark theme and Vim mode:
 | Easy / Medium / Hard | Folders under "Categories" |
 | Topic tags | Folders under "Tags", those with the most problems first. The first 12 are shown, and "More" shows the rest. |
 | Your lists | Folders under "My Lists", for the lists you created or saved, with the number of unsolved problems. They are read-only here: "Manage on LeetCode" opens LeetCode's own page, and changes appear after a reload |
+| Study plans | Folders under "Study Plans", for the plans you have in progress, with the number of unsolved problems. Problems are in the order of the plan unless you choose another. Join or leave plans on LeetCode: "Browse on LeetCode" opens its page |
 | Daily Challenge | A "Daily Challenge" folder and ribbon button. The problem has a red flag in the list |
 | Past daily challenges | "Calendar" in the left rail: one page per month. Icons and text show which challenges are completed, missed, solved on another day, or today's. Choose one to open it in the mail view |
 | Problem statement | The body of the mail, without its topics, which may give away the solution: "…" at the right of the title shows them |
@@ -93,7 +94,7 @@ editor/editor.js CodeMirror 6 setup (VS Code colors, shortcuts, languages), bund
 src/settings.js  defaults, loading and saving of the settings (the only copy, shared by the content script and the popup)
 src/i18n.js      every text of the interface, in Chinese and English; add a new text in both
 src/boot.js      runs synchronously at document_start: reads a localStorage cache and sets classes on <html>, so the original page never flashes
-src/api.js       LeetCode's own endpoints: /api/problems/all/, /graphql/ (problems, tags, daily challenge, challenges of a month, your lists, past submissions), interpret_solution, submit, polling check
+src/api.js       LeetCode's own endpoints: /api/problems/all/, /graphql/ (problems, tags, daily challenge, challenges of a month, your lists, study plans, past submissions), interpret_solution, submit, polling check
 src/ui.js        pure rendering (data → HTML string); problem statements are sanitized first
 src/timer.js     the stopwatch of each problem (localStorage); does not touch the DOM
 src/review.js    the schedule of reviews (localStorage); does not touch the DOM

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { inbox, settle } from './inbox.mjs';
 
 const GROUP = '[data-group="lists"]';
+const LINK = '.lco-folder-link[href*="problem-list"]';
 const folder = (slug) => `[data-folder="list:${slug}"]`;
 
 // 200 problems; the first 50 are solved. contents: { list slug: numbers of its problems }
@@ -79,14 +80,14 @@ test('the number of unsolved problems appears when the list has loaded, and foll
 
 test('a link opens the page of LeetCode for managing lists, and nothing here changes a list', async () => {
   const { $, window, click } = await open();
-  const link = $('.lco-folder-link');
+  const link = $(LINK);
   assert.equal(link.href, 'https://leetcode.com/problem-list/');
   assert.equal(link.target, '_blank');
   assert.ok(link.title.length > link.textContent.length);
   const { content_scripts: scripts } = JSON.parse((await import('node:fs')).readFileSync(new URL('../manifest.json', import.meta.url)));
   for (const { matches } of scripts) assert.ok(!matches.some((m) => m.includes('problem-list')), 'the page keeps its original look');
   await click(GROUP);
-  assert.equal(window.document.querySelectorAll('[data-folder^="list:"], .lco-folder-link').length, 0, 'collapsed');
+  assert.equal(window.document.querySelectorAll('[data-folder^="list:"], ' + LINK).length, 0, 'collapsed');
 });
 
 test('changes made on LeetCode appear after a reload', async () => {
@@ -105,7 +106,7 @@ test('changes made on LeetCode appear after a reload', async () => {
 test('without lists there is no group', async () => {
   const { $ } = await open({ contents: {} });
   assert.equal($(GROUP), null);
-  assert.equal($('.lco-folder-link'), null);
+  assert.equal($(LINK), null);
 });
 
 test('if the lists cannot be loaded the group says so and offers a retry, and the inbox works', async () => {
@@ -164,5 +165,5 @@ test('a list that arrives late does not take the focus from the folder pane', as
 test('the group is in the chosen language', async () => {
   const { $ } = await open({ language: 'zh' });
   assert.equal($(GROUP).textContent, '我的題單');
-  assert.equal($('.lco-folder-link').textContent, '在 LeetCode 管理');
+  assert.equal($(LINK).textContent, '在 LeetCode 管理');
 });
